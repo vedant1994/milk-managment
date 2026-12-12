@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: milk-hisab
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: DJANGO_SECURE_SSL_REDIRECT
+        value: "False"
+      - key: DJANGO_SECURE_COOKIES
+        value: "True"
+      - key: DJANGO_TRUST_PROXY_SSL
+        value: "True"
+      - key: DJANGO_TIME_ZONE
+        value: "Asia/Kolkata"
+      # Set Neon PostgreSQL connection strings in Render dashboard (keep secret!):
+      # DATABASE_URL = Neon pooled connection string (?sslmode=require)
+      # DIRECT_DATABASE_URL = Neon direct connection string (?sslmode=require)
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_DATABASE_URL
+        sync: false

@@ -1,0 +1,31 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: milk-hisab-web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DJANGO_DB_PATH: /app/data/db.sqlite3
+      DJANGO_LOG_DIR: /app/logs
+      DJANGO_ALLOW_SQLITE: "${DJANGO_ALLOW_SQLITE:-True}"
+    volumes:
+      - milk_data:/app/data
+      - milk_backups:/app/backups
+      - milk_logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  milk_data:
+  milk_backups:
+  milk_logs:

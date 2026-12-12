@@ -1,0 +1,180 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d6efd">
+  <meta name="description" content="Milk Hisab — Daily milk usage & spending tracker with offline sync, WhatsApp hisab sharing, Excel & PDF export.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Milk Hisab">
+  <title>{% block title %}Milk Hisab{% endblock %}</title>
+
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'icons/milk-hisab.svg' %}">
+
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{% url 'dashboard' %}">
+        <span class="brand-badge bg-white text-primary rounded-3 d-inline-flex align-items-center justify-content-center">
+          <i class="bi bi-droplet-fill"></i>
+        </span>
+        <span>Milk Hisab</span>
+      </a>
+
+      <div class="d-flex align-items-center gap-2 order-lg-2">
+        {% if user.is_authenticated %}
+          <button type="button" id="syncStatusBtn" class="btn btn-sm btn-light text-dark d-flex align-items-center gap-1 rounded-pill px-3" title="Click to sync now">
+            <span id="syncDot" class="sync-dot bg-success"></span>
+            <span id="syncStatusText" class="small fw-semibold">Online</span>
+          </button>
+        {% endif %}
+
+        <button type="button" id="installPwaBtn" class="btn btn-sm btn-warning fw-semibold rounded-pill d-none">
+          <i class="bi bi-download me-1"></i>Install App
+        </button>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
+
+      <div class="collapse navbar-collapse order-lg-1" id="mainNavbar">
+        {% if user.is_authenticated %}
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active fw-semibold{% endif %}" href="{% url 'dashboard' %}">
+                <i class="bi bi-speedometer2 me-1"></i>Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'settings' %}active fw-semibold{% endif %}" href="{% url 'settings' %}">
+                <i class="bi bi-sliders me-1"></i>Preferences
+              </a>
+            </li>
+          </ul>
+          <div class="d-flex align-items-center gap-3 text-white mt-2 mt-lg-0">
+            <span class="small opacity-90"><i class="bi bi-person-circle me-1"></i>{{ user.first_name|default:user.username }}</span>
+            <form method="post" action="{% url 'logout' %}" id="logoutForm" class="m-0">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-box-arrow-right me-1"></i>Logout
+              </button>
+            </form>
+          </div>
+        {% else %}
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'login' %}">Login</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'register' %}">Register</a>
+            </li>
+          </ul>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <!-- Offline banner -->
+  <div id="offlineBanner" class="bg-warning-subtle border-bottom border-warning text-dark py-2 px-3 small d-none">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <span><i class="bi bi-wifi-off me-1"></i><strong>You are offline.</strong> Entries you add or edit are saved locally and will auto-sync when back online.</span>
+      <span id="offlinePendingLabel" class="badge text-bg-warning">0 pending</span>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+  <main class="container py-4 flex-grow-1">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="bg-white border-top py-3 mt-auto">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2 small text-muted">
+      <span><i class="bi bi-droplet text-primary me-1"></i>Milk Hisab &bull; Daily Milk &amp; Expense Ledger</span>
+      <span id="pwaFooterHint" class="d-none d-sm-inline">Offline-ready PWA &bull; Auto-sync enabled</span>
+    </div>
+  </footer>
+
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'js/db.js' %}"></script>
+  <script src="{% static 'js/sync.js' %}"></script>
+  <script>
+    // Register Service Worker at root scope
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('{% url "service_worker" %}', { scope: '/' })
+          .catch(err => console.warn('SW registration failed:', err));
+      });
+    }
+
+    // Clear offline IndexedDB & cached authenticated pages on logout
+    const logoutForm = document.getElementById('logoutForm');
+    if (logoutForm) {
+      logoutForm.addEventListener('submit', async (e) => {
+        if (logoutForm.dataset.cleaned === '1') return;
+        e.preventDefault();
+        try {
+          if (window.MilkDB) {
+            const pending = await window.MilkDB.getPendingOps();
+            if (pending.length > 0 && !confirm(`You have ${pending.length} unsynced offline change(s). Logging out will clear local offline data. Continue?`)) {
+              return;
+            }
+            await window.MilkDB.clearAll();
+          }
+          if ('caches' in window) {
+            await caches.delete('milk-hisab-pages-v1');
+          }
+        } catch (_) {
+          // Proceed with server logout even if local cache cleanup fails
+        }
+        logoutForm.dataset.cleaned = '1';
+        logoutForm.submit();
+      });
+    }
+
+    // PWA Install Prompt handler
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('installPwaBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn) installBtn.classList.remove('d-none');
+    });
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          installBtn.classList.add('d-none');
+        }
+        deferredInstallPrompt = null;
+      });
+    }
+    window.addEventListener('appinstalled', () => {
+      if (installBtn) installBtn.classList.add('d-none');
+      deferredInstallPrompt = null;
+    });
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

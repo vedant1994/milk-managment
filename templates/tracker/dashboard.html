@@ -1,0 +1,295 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard | Milk Hisab{% endblock %}
+
+{% block content %}
+<div id="appRoot"
+     data-username="{{ user.username }}"
+     data-display-name="{{ user.first_name|default:user.username }}"
+     data-selected-month="{{ selected_month }}"
+     data-today="{{ today_iso }}"
+     data-currency="{{ user_settings.currency_symbol }}"
+     data-default-rate="{{ user_settings.default_rate }}"
+     data-default-qty="{{ user_settings.default_quantity }}"
+     data-default-type="{{ user_settings.default_milk_type }}"
+     data-vendor-name="{{ user_settings.vendor_name }}"
+     data-vendor-phone="{{ user_settings.vendor_phone }}"
+     data-monthly-budget="{{ user_settings.monthly_budget|default:'' }}">
+
+  <!-- Header & Quick Actions -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Daily Milk &amp; Spending Hisab</h1>
+      <p class="text-muted small mb-0">
+        Track daily liters, monitor monthly milk expenses, and share or export your ledger anytime.
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" id="quickLogTodayBtn" class="btn btn-outline-primary fw-semibold">
+        <i class="bi bi-lightning-charge-fill me-1"></i>Quick Log ({{ user_settings.default_quantity }}L)
+      </button>
+      <button type="button" id="openAddModalBtn" class="btn btn-primary fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#entryModal">
+        <i class="bi bi-plus-circle me-1"></i>Add Milk Entry
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="card border-0 shadow-sm rounded-4 h-100 kpi-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="text-muted small fw-semibold text-uppercase">Total Milk</span>
+            <span class="kpi-icon bg-primary-subtle text-primary rounded-3"><i class="bi bi-droplet-fill"></i></span>
+          </div>
+          <div class="h3 fw-bold mb-1" id="kpiTotalLiters">{{ summary.total_liters|floatformat:2 }} L</div>
+          <div class="small text-muted" id="kpiDaysCount">{{ summary.days_count }} days &bull; {{ summary.entry_count }} entries</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+      <div class="card border-0 shadow-sm rounded-4 h-100 kpi-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="text-muted small fw-semibold text-uppercase">Total Spent</span>
+            <span class="kpi-icon bg-success-subtle text-success rounded-3"><i class="bi bi-cash-stack"></i></span>
+          </div>
+          <div class="h3 fw-bold mb-1" id="kpiTotalAmount">{{ user_settings.currency_symbol }}{{ summary.total_amount|floatformat:2 }}</div>
+          <div class="small text-muted" id="kpiBudgetText">Avg {{ user_settings.currency_symbol }}{{ summary.avg_rate|floatformat:2 }}/L</div>
+          <div class="progress mt-2 d-none" id="budgetProgressWrap" style="height: 6px;">
+            <div class="progress-bar" id="budgetProgressBar" role="progressbar" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+      <div class="card border-0 shadow-sm rounded-4 h-100 kpi-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="text-muted small fw-semibold text-uppercase">Daily Avg</span>
+            <span class="kpi-icon bg-info-subtle text-info rounded-3"><i class="bi bi-graph-up"></i></span>
+          </div>
+          <div class="h3 fw-bold mb-1" id="kpiDailyAvg">{{ user_settings.currency_symbol }}0.00</div>
+          <div class="small text-muted" id="kpiDailyLitersAvg">0.00 L / day</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+      <div class="card border-0 shadow-sm rounded-4 h-100 kpi-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="text-muted small fw-semibold text-uppercase">Unpaid Due</span>
+            <span class="kpi-icon bg-warning-subtle text-warning rounded-3"><i class="bi bi-wallet2"></i></span>
+          </div>
+          <div class="h3 fw-bold mb-1 text-danger" id="kpiUnpaidAmount">{{ user_settings.currency_symbol }}{{ summary.unpaid_amount|floatformat:2 }}</div>
+          <div class="small text-muted" id="kpiPaidText">Paid: {{ user_settings.currency_symbol }}{{ summary.paid_amount|floatformat:2 }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter, Share & Export Bar -->
+  <div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-3">
+      <div class="row g-3 align-items-center">
+        <div class="col-12 col-lg-5">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <label for="monthFilterInput" class="small fw-semibold text-muted mb-0">Period:</label>
+            <input type="month" id="monthFilterInput" class="form-control form-control-sm" style="width: auto;" value="{% if selected_month != 'all' %}{{ selected_month }}{% endif %}">
+            <button type="button" id="allTimeBtn" class="btn btn-sm {% if selected_month == 'all' %}btn-dark{% else %}btn-outline-secondary{% endif %}">
+              All Time
+            </button>
+            <input type="search" id="searchFilterInput" class="form-control form-control-sm flex-grow-1" style="min-width: 140px;" placeholder="Filter notes or type...">
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-7">
+          <div class="d-flex flex-wrap justify-content-lg-end gap-2">
+            <button type="button" id="whatsappBtn" class="btn btn-sm btn-success fw-semibold">
+              <i class="bi bi-whatsapp me-1"></i>Send WhatsApp Hisab
+            </button>
+            <button type="button" id="shareOtherBtn" class="btn btn-sm btn-outline-primary fw-semibold">
+              <i class="bi bi-share-fill me-1"></i>Share Other Apps
+            </button>
+            <a id="downloadExcelBtn" href="{% url 'export_excel' %}?month={{ selected_month }}" class="btn btn-sm btn-outline-success fw-semibold">
+              <i class="bi bi-file-earmark-excel-fill me-1"></i>Excel
+            </a>
+            <a id="downloadPdfBtn" href="{% url 'export_pdf' %}?month={{ selected_month }}" class="btn btn-sm btn-outline-danger fw-semibold">
+              <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Spending Visual Breakdown (collapsible / compact) -->
+  <div class="card border-0 shadow-sm rounded-4 mb-4" id="spendingChartCard">
+    <div class="card-body p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-bar-chart-fill text-primary me-1"></i>Spending Trend (<span id="chartPeriodLabel">{{ summary.period_label }}</span>)</h2>
+        <span class="small text-muted" id="chartHint">Daily totals</span>
+      </div>
+      <div id="spendingBars" class="spending-bars d-flex align-items-end gap-1 pt-2"></div>
+    </div>
+  </div>
+
+  <!-- Milk Entries Ledger -->
+  <div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2 rounded-top-4">
+      <h2 class="h6 fw-bold mb-0"><i class="bi bi-journal-text text-primary me-1"></i>Milk Hisab Ledger</h2>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" id="markAllPaidBtn" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-check2-all me-1"></i>Mark Filtered Paid
+        </button>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small text-uppercase text-muted">
+          <tr>
+            <th>Date</th>
+            <th>Session</th>
+            <th>Type</th>
+            <th class="text-end">Qty (L)</th>
+            <th class="text-end">Rate</th>
+            <th class="text-end">Total</th>
+            <th class="text-center">Status</th>
+            <th>Notes</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="entriesTableBody">
+          <tr>
+            <td colspan="9" class="text-center py-4 text-muted">Loading milk entries...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Entry Modal -->
+<div class="modal fade" id="entryModal" tabindex="-1" aria-labelledby="entryModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow rounded-4">
+      <form id="entryForm">
+        <div class="modal-header border-bottom-0 pb-0">
+          <h5 class="modal-title fw-bold" id="entryModalLabel">Add Milk Entry</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="entryClientUuid">
+
+          <div class="row g-3">
+            <div class="col-6">
+              <label for="entryDate" class="form-label small fw-semibold">Date</label>
+              <input type="date" id="entryDate" class="form-control" required value="{{ today_iso }}">
+            </div>
+            <div class="col-6">
+              <label for="entrySession" class="form-label small fw-semibold">Session</label>
+              <select id="entrySession" class="form-select">
+                {% for val, label in milk_sessions %}
+                  <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label for="entryMilkType" class="form-label small fw-semibold">Milk Type</label>
+              <select id="entryMilkType" class="form-select">
+                {% for val, label in milk_types %}
+                  <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-6">
+              <label for="entryQty" class="form-label small fw-semibold">Quantity (Liters)</label>
+              <input type="number" id="entryQty" class="form-control" step="0.05" min="0.05" required>
+              <div class="d-flex gap-1 mt-1 flex-wrap">
+                <button type="button" class="btn btn-xs btn-outline-secondary qty-chip" data-qty="0.5">0.5L</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary qty-chip" data-qty="1">1L</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary qty-chip" data-qty="1.5">1.5L</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary qty-chip" data-qty="2">2L</button>
+              </div>
+            </div>
+
+            <div class="col-6">
+              <label for="entryRate" class="form-label small fw-semibold">Rate ({{ user_settings.currency_symbol }}/L)</label>
+              <input type="number" id="entryRate" class="form-control" step="0.5" min="0" required>
+            </div>
+
+            <div class="col-7">
+              <label for="entryTotal" class="form-label small fw-semibold">Total Amount ({{ user_settings.currency_symbol }})</label>
+              <input type="number" id="entryTotal" class="form-control fw-bold" step="0.01" min="0" required>
+            </div>
+
+            <div class="col-5 d-flex align-items-end pb-1">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="entryPaid">
+                <label class="form-check-label fw-semibold small" for="entryPaid">Already Paid</label>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="entryNotes" class="form-label small fw-semibold">Notes (optional)</label>
+              <input type="text" id="entryNotes" class="form-control" maxlength="255" placeholder="e.g., Extra packet, guest visit">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top-0 pt-0">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary fw-semibold px-4">
+            <i class="bi bi-check-lg me-1"></i>Save Entry
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- WhatsApp / Share Hisab Preview Modal -->
+<div class="modal fade" id="shareHisabModal" tabindex="-1" aria-labelledby="shareHisabModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow rounded-4">
+      <div class="modal-header border-bottom-0 pb-0">
+        <h5 class="modal-title fw-bold" id="shareHisabModalLabel"><i class="bi bi-whatsapp text-success me-2"></i>Send Milk Hisab</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="sharePhoneInput" class="form-label small fw-semibold">Recipient WhatsApp Number (optional)</label>
+          <input type="tel" id="sharePhoneInput" class="form-control" placeholder="e.g. 919876543210 (leave blank to choose contact in WhatsApp)">
+        </div>
+        <div class="mb-2">
+          <label for="sharePreviewText" class="form-label small fw-semibold">Hisab Message Preview</label>
+          <textarea id="sharePreviewText" class="form-control font-monospace small" rows="10"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer border-top-0 pt-0 d-flex flex-wrap gap-2 justify-content-between">
+        <button type="button" id="copyHisabBtn" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-clipboard me-1"></i>Copy Text
+        </button>
+        <div class="d-flex gap-2">
+          <button type="button" id="nativeShareModalBtn" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-share me-1"></i>Other Apps
+          </button>
+          <a id="openWhatsAppLink" href="#" target="_blank" rel="noopener" class="btn btn-success fw-semibold">
+            <i class="bi bi-whatsapp me-1"></i>Open WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/app.js' %}"></script>
+{% endblock %}

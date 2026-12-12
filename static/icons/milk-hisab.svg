@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Milk Hisab">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d6efd"/>
+      <stop offset="100%" stop-color="#1e40af"/>
+    </linearGradient>
+    <linearGradient id="waveGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dbeafe"/>
+      <stop offset="100%" stop-color="#93c5fd"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  <rect x="208" y="68" width="96" height="32" rx="14" fill="#fbbf24"/>
+  <rect x="214" y="96" width="84" height="44" rx="12" fill="#ffffff"/>
+  <rect x="148" y="136" width="216" height="304" rx="52" fill="#ffffff"/>
+  <path d="M168 272 Q212 246 256 272 T344 272 L344 396 Q344 418 322 418 L190 418 Q168 418 168 396 Z" fill="url(#waveGrad)"/>
+  <path d="M256 196 C256 196 292 244 292 268 A36 36 0 1 1 220 268 C220 244 256 196 256 196 Z" fill="#0d6efd"/>
+</svg>

@@ -1,0 +1,20 @@
+{% load static %}
+{
+  "name": "Milk Hisab - Daily Milk Tracker",
+  "short_name": "Milk Hisab",
+  "description": "Track daily milk usage, regular milk spending, share WhatsApp hisab, export Excel & PDF, with offline auto-sync.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#0d6efd",
+  "icons": [
+    {
+      "src": "{% static 'icons/milk-hisab.svg' %}",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

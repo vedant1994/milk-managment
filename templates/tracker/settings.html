@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Preferences | Milk Hisab{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4 p-md-5">
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <div class="icon-circle bg-primary-subtle text-primary">
+            <i class="bi bi-sliders fs-4"></i>
+          </div>
+          <div>
+            <h1 class="h4 fw-bold mb-0">Milk &amp; Vendor Preferences</h1>
+            <p class="text-muted small mb-0">Set defaults for fast 1-tap daily logging and WhatsApp sharing.</p>
+          </div>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-3">
+            {% for field in form %}
+              <div class="col-md-6">
+                <label for="{{ field.id_for_label }}" class="form-label fw-semibold small">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                  <div class="form-text small">{{ field.help_text }}</div>
+                {% endif %}
+                {% if field.errors %}
+                  <div class="text-danger small mt-1">{{ field.errors|join:', ' }}</div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mt-4 pt-2 border-top">
+            <a href="{% url 'dashboard' %}" class="btn btn-light">
+              <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+            </a>
+            <button type="submit" class="btn btn-primary fw-semibold px-4">
+              <i class="bi bi-check-circle me-1"></i>Save Preferences
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 mt-4">
+      <div class="card-body p-4">
+        <h2 class="h6 fw-bold mb-2"><i class="bi bi-shield-lock text-primary me-2"></i>Account &amp; Device Security</h2>
+        <p class="text-muted small mb-3">
+          If you logged in on a shared or lost device, you can immediately sign out all other active sessions or change your password.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <form method="post" action="{% url 'revoke_other_sessions' %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold">
+              <i class="bi bi-phone-flip me-1"></i>Sign Out All Other Devices
+            </button>
+          </form>
+          <a href="{% url 'password_change' %}" class="btn btn-outline-secondary btn-sm fw-semibold">
+            <i class="bi bi-key me-1"></i>Change Password
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
