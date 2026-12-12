@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t.nav_about }} | {{ t.app_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4 p-md-5">
+        <span class="badge rounded-pill text-bg-primary bg-opacity-10 text-primary px-3 py-2 mb-3">
+          <i class="bi bi-info-circle-fill me-1"></i>{{ t.nav_about }}
+        </span>
+        <h1 class="h2 fw-bold mb-3">About Milk Hisab (DudheHisab)</h1>
+        <p class="lead fs-6 text-muted mb-4">
+          Milk Hisab is a simple, reliable web and mobile Progressive Web App built to help households and families keep accurate daily milk usage and spending records without paper notebooks.
+        </p>
+
+        <h2 class="h5 fw-bold mb-2">Why We Built Milk Hisab</h2>
+        <p class="text-body-secondary mb-4">
+          Every morning, millions of households receive fresh milk from local dairies or milk vendors, yet month-end billing still relies on wall markings, scratched-out paper calendars, or memory. One missed holiday, rate revision, or extra evening delivery creates confusion for both families and vendors. Milk Hisab makes daily dairy accounting transparent, effortless, and verifiable.
+        </p>
+
+        <h2 class="h5 fw-bold mb-2">Designed for Real Indian Households</h2>
+        <ul class="text-body-secondary mb-4">
+          <li class="mb-2"><strong>Available in 3 Languages:</strong> Switch seamlessly between English, Gujarati (ગુજરાતી), and Hindi (हिन्दी).</li>
+          <li class="mb-2"><strong>Works Offline:</strong> Log morning milk even when internet is turned off; entries sync automatically when you come back online.</li>
+          <li class="mb-2"><strong>Transparent Billing:</strong> Share itemized daily summaries directly to your vendor on WhatsApp or download Excel and A4 PDF statements.</li>
+          <li><strong>Privacy First:</strong> Your ledger belongs strictly to your account, protected by HTTPS, password hashing, and session isolation.</li>
+        </ul>
+
+        <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+          <a href="{% url 'features' %}" class="btn btn-outline-primary fw-semibold">{{ t.nav_features }}</a>
+          <a href="{% url 'contact' %}" class="btn btn-outline-secondary fw-semibold">{{ t.nav_contact }}</a>
+          <a href="{% url 'register' %}" class="btn btn-primary fw-semibold ms-auto">{{ t.land_cta_start }}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

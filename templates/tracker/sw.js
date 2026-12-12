@@ -1,9 +1,10 @@
 {% load static %}
-const STATIC_CACHE = 'milk-hisab-static-v1';
-const PAGE_CACHE = 'milk-hisab-pages-v1';
+const STATIC_CACHE = 'milk-hisab-static-v2';
+const PAGE_CACHE = 'milk-hisab-pages-v2';
 
 const PRECACHE_URLS = [
   '/',
+  '/dashboard/',
   '/offline/',
   '/manifest.webmanifest',
   '{% static "vendor/bootstrap/bootstrap.min.css" %}',
@@ -11,10 +12,10 @@ const PRECACHE_URLS = [
   '{% static "vendor/bootstrap-icons/bootstrap-icons.min.css" %}',
   '{% static "vendor/bootstrap-icons/fonts/bootstrap-icons.woff2" %}',
   '{% static "vendor/bootstrap-icons/fonts/bootstrap-icons.woff" %}',
-  '{% static "css/app.css" %}',
-  '{% static "js/db.js" %}',
-  '{% static "js/sync.js" %}',
-  '{% static "js/app.js" %}',
+  '{% static "css/app.css" %}?v=2',
+  '{% static "js/db.js" %}?v=2',
+  '{% static "js/sync.js" %}?v=2',
+  '{% static "js/app.js" %}?v=2',
   '{% static "icons/milk-hisab.svg" %}'
 ];
 
@@ -58,18 +59,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: Cache-First with network fallback
+  // Static assets: Stale-While-Revalidate so CSS/JS updates propagate cleanly
   if (url.pathname.startsWith('/static/') || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
       caches.match(request).then((cached) => {
-        if (cached) return cached;
-        return fetch(request).then((resp) => {
-          if (resp && resp.status === 200) {
-            const copy = resp.clone();
-            caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
-          }
-          return resp;
-        });
+        const networkFetch = fetch(request)
+          .then((resp) => {
+            if (resp && resp.status === 200) {
+              const copy = resp.clone();
+              caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+            }
+            return resp;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
       })
     );
     return;
@@ -91,6 +94,8 @@ self.addEventListener('fetch', (event) => {
           const pageCache = await caches.open(PAGE_CACHE);
           const cachedPage = await pageCache.match(url.pathname);
           if (cachedPage) return cachedPage;
+          const cachedDash = await pageCache.match('/dashboard/');
+          if (cachedDash) return cachedDash;
           const cachedRoot = await pageCache.match('/');
           if (cachedRoot) return cachedRoot;
           return caches.match('/offline/');

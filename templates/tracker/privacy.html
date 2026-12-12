@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t.nav_privacy }} | {{ t.app_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4 p-md-5">
+        <h1 class="h2 fw-bold mb-2">{{ t.nav_privacy }}</h1>
+        <p class="small text-muted mb-4">Effective Date: December 2026 &bull; Domain: dudhehisab.space</p>
+
+        <h2 class="h5 fw-bold mb-2">1. Information We Collect</h2>
+        <p class="text-body-secondary mb-3">
+          When you register for Milk Hisab, we collect only the information needed to operate your personal milk ledger: your username, optional full name, email address (for password recovery), encrypted password hash, milk preferences, and the daily milk usage records you create.
+        </p>
+
+        <h2 class="h5 fw-bold mb-2">2. How We Use Your Data</h2>
+        <ul class="text-body-secondary mb-4">
+          <li>To display your daily and monthly milk usage, spending totals, and unpaid balances.</li>
+          <li>To synchronize your offline entries with your account across devices.</li>
+          <li>To generate on-demand Excel, PDF, and WhatsApp Hisab summaries when you request them.</li>
+          <li>To protect your account against unauthorized logins, brute-force attacks, and abuse.</li>
+        </ul>
+
+        <h2 class="h5 fw-bold mb-2">3. Local Offline Storage &amp; Cookies</h2>
+        <p class="text-body-secondary mb-3">
+          Milk Hisab uses essential session and CSRF cookies for authentication and security, a language preference cookie (<code>milk_hisab_lang</code>), and browser IndexedDB/Cache Storage to let you view and record milk entries while offline. Local offline data is cleared automatically when you log out.
+        </p>
+
+        <h2 class="h5 fw-bold mb-2">4. Data Protection &amp; Sharing</h2>
+        <p class="text-body-secondary mb-3">
+          We do <strong>not</strong> sell, rent, or trade your personal information or household consumption records to third parties. All traffic is served over HTTPS, passwords are stored using Django's PBKDF2 cryptographic hashing, and database connections use SSL encryption.
+        </p>
+
+        <h2 class="h5 fw-bold mb-2">5. Your Rights &amp; Contact</h2>
+        <p class="text-body-secondary mb-0">
+          You can edit or delete any milk entry at any time, export your records to Excel or PDF, or revoke active sessions on other devices from Preferences. For privacy questions or account removal requests, contact us via the <a href="{% url 'contact' %}">Contact Us</a> page or email <a href="mailto:dudhehisab@gmail.com"><strong>dudhehisab@gmail.com</strong></a>.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

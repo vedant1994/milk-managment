@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ article.title }} | {{ t.app_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">{{ t.nav_home }}</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'guides' %}">{{ t.nav_guides }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ article.badge }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <article class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4 p-md-5">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <span class="badge text-bg-primary bg-opacity-10 text-primary">
+            <i class="bi {{ article.icon }} me-1"></i>{{ article.badge }}
+          </span>
+          <span class="small text-muted">{{ article.published }} &bull; {{ article.read_time }}</span>
+        </div>
+
+        <h1 class="h2 fw-bold mb-3">{{ article.title }}</h1>
+        <p class="lead fs-6 text-muted pb-3 mb-4 border-bottom">{{ article.summary }}</p>
+
+        {% for section in article.sections %}
+          <section class="mb-4">
+            <h2 class="h5 fw-bold mb-2">{{ section.heading }}</h2>
+            {% for para in section.paragraphs %}
+              <p class="text-body-secondary mb-3">{{ para }}</p>
+            {% endfor %}
+          </section>
+        {% endfor %}
+
+        <div class="p-4 rounded-4 bg-light border mt-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+          <div>
+            <div class="fw-bold">Try this workflow in Milk Hisab</div>
+            <div class="small text-muted">Free daily milk &amp; spending ledger with offline sync and WhatsApp sharing.</div>
+          </div>
+          <a href="{% url 'register' %}" class="btn btn-primary fw-semibold flex-shrink-0">{{ t.land_cta_start }}</a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h2 class="h6 fw-bold mb-3">More Guides</h2>
+        <div class="list-group list-group-flush">
+          {% for rel in related_articles %}
+            <a href="{% url 'guide_detail' rel.slug %}" class="list-group-item list-group-item-action px-0 py-3">
+              <div class="small text-primary fw-semibold mb-1">{{ rel.badge }}</div>
+              <div class="fw-semibold small text-dark">{{ rel.title }}</div>
+            </a>
+          {% endfor %}
+        </div>
+        <a href="{% url 'guides' %}" class="btn btn-sm btn-outline-secondary w-100 mt-3">All Guides</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

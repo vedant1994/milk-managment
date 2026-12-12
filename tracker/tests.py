@@ -305,7 +305,7 @@ class ExportAndPwaTests(TestCase):
         sw_resp = self.client.get(reverse('service_worker'))
         self.assertEqual(sw_resp.status_code, 200)
         self.assertEqual(sw_resp['Service-Worker-Allowed'], '/')
-        self.assertIn('milk-hisab-static-v1', sw_resp.content.decode('utf-8'))
+        self.assertIn('milk-hisab-static-v2', sw_resp.content.decode('utf-8'))
 
         offline_resp = self.client.get(reverse('offline'))
         self.assertEqual(offline_resp.status_code, 200)
@@ -557,3 +557,74 @@ class QueryOptimizationTests(TestCase):
         self.assertEqual(data['pagination']['total_count'], 35)
         self.assertEqual(data['pagination']['num_pages'], 2)
         self.assertTrue(data['pagination']['has_next'])
+
+
+class LandingPageTests(TestCase):
+    def test_landing_page_zero_images_multilang_and_auth_redirect(self):
+        # Anonymous visitor sees public landing page with zero <img> tags
+        resp = self.client.get(reverse('home'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Track Your Daily Milk Usage')
+        self.assertNotContains(resp, '<img')
+
+        # Gujarati & Hindi landing pages render cleanly
+        self.client.post(reverse('set_language'), {'lang': 'gu', 'next': reverse('home')})
+        gu_resp = self.client.get(reverse('home'))
+        self.assertContains(gu_resp, 'કાગળ વગર રોજનું દૂધ')
+        self.assertNotContains(gu_resp, '<img')
+
+        self.client.post(reverse('set_language'), {'lang': 'hi', 'next': reverse('home')})
+        hi_resp = self.client.get(reverse('home'))
+        self.assertContains(hi_resp, 'कागज़ के बिना रोज़ का दूध')
+        self.assertNotContains(hi_resp, '<img')
+
+        # Signed-in users visiting '/' redirect straight to /dashboard/
+        user = User.objects.create_user(username='landuser', email='land@example.com', password='Password123!')
+        self.client.force_login(user)
+        auth_resp = self.client.get(reverse('home'))
+        self.assertRedirects(auth_resp, reverse('dashboard'))
+
+
+class PublicPagesAndGuidesTests(TestCase):
+    def test_all_public_approval_pages_render_without_images_or_broken_links(self):
+        from .guides_data import ARTICLES
+
+        routes = [
+            reverse('home'),
+            reverse('features'),
+            reverse('guides'),
+            reverse('about'),
+            reverse('contact'),
+            reverse('privacy_policy'),
+            reverse('terms'),
+            reverse('login'),
+            reverse('register'),
+        ]
+        for article in ARTICLES:
+            routes.append(reverse('guide_detail', kwargs={'slug': article['slug']}))
+
+        for url in routes:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200, f'Route failed: {url}')
+            self.assertNotContains(resp, '<img', msg_prefix=f'Unexpected <img> on {url}')
+
+        # Verify every internal link rendered on home resolves with status 200
+        home_html = self.client.get(reverse('home')).content.decode('utf-8')
+        internal_hrefs = set(re.findall(r'href="(/[^"]*)"', home_html))
+        for href in internal_hrefs:
+            if href.startswith('/static/') or href == '/manifest.webmanifest':
+                continue
+            r = self.client.get(href)
+            self.assertEqual(r.status_code, 200, f'Broken internal link: {href}')
+
+        # Unknown guide returns 404
+        self.assertEqual(self.client.get(reverse('guide_detail', kwargs={'slug': 'does-not-exist'})).status_code, 404)
+
+    def test_contact_page_shows_direct_email_without_form(self):
+        resp = self.client.get(reverse('contact'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'dudhehisab@gmail.com')
+        self.assertContains(resp, 'mailto:dudhehisab@gmail.com')
+        self.assertNotContains(resp, 'Get in Touch')
+        self.assertNotContains(resp, 'Send Message')
+        self.assertNotContains(resp, 'name="message"')

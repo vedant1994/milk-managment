@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t.nav_terms }} | {{ t.app_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4 p-md-5">
+        <h1 class="h2 fw-bold mb-2">{{ t.nav_terms }}</h1>
+        <p class="small text-muted mb-4">Last Updated: December 2026 &bull; Service: Milk Hisab (dudhehisab.space)</p>
+
+        <h2 class="h5 fw-bold mb-2">1. Acceptance of Terms</h2>
+        <p class="text-body-secondary mb-3">
+          By accessing or using Milk Hisab (<code>dudhehisab.space</code>), you agree to comply with these Terms and Conditions and applicable laws. If you do not agree, please discontinue use of the service.
+        </p>
+
+        <h2 class="h5 fw-bold mb-2">2. Service Description</h2>
+        <p class="text-body-secondary mb-3">
+          Milk Hisab provides a personal daily milk usage and spending tracking ledger with offline support, automatic synchronization, formatted WhatsApp summary generation, and Excel/PDF export utilities.
+        </p>
+
+        <h2 class="h5 fw-bold mb-2">3. Account Responsibility</h2>
+        <p class="text-body-secondary mb-3">
+          You are responsible for safeguarding your login credentials and for all entries recorded under your account. If you suspect unauthorized access, please change your password immediately and use the "Sign Out All Other Devices" control in Preferences.
+        </p>
+
+        <h2 class="h5 fw-bold mb-2">4. Acceptable Use</h2>
+        <p class="text-body-secondary mb-3">
+          You agree not to misuse the platform, attempt unauthorized access to other users' records, bypass rate limits, or disrupt service availability.
+        </p>
+
+        <h2 class="h5 fw-bold mb-2">5. Accuracy &amp; Availability Disclaimer</h2>
+        <p class="text-body-secondary mb-3">
+          Milk Hisab is provided on an "as-is" and "as-available" basis. While we strive for high uptime and accurate calculations, you remain responsible for verifying final payment amounts with your dairy vendor before settling bills.
+        </p>
+
+        <h2 class="h5 fw-bold mb-2">6. Contact</h2>
+        <p class="text-body-secondary mb-0">
+          Questions regarding these Terms may be submitted through our <a href="{% url 'contact' %}">Contact Us</a> page or sent to <a href="mailto:dudhehisab@gmail.com"><strong>dudhehisab@gmail.com</strong></a>.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

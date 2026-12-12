@@ -3,7 +3,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.sessions.models import Session
 from django.db import IntegrityError
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -12,10 +12,57 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from .forms import RegisterForm, UserMilkSettingsForm
+from .guides_data import ARTICLES, ARTICLES_BY_SLUG
 from .i18n import VALID_LANG_CODES
 from .models import MilkSession, MilkType
 from .security import get_client_ip, security_logger
 from .services import get_period_summary, get_user_settings
+
+
+def landing_view(request):
+    """Public landing page explaining all features; redirects signed-in users to dashboard."""
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+    return render(request, 'tracker/landing.html', {'featured_articles': ARTICLES[:3]})
+
+
+@require_GET
+def features_view(request):
+    return render(request, 'tracker/features.html')
+
+
+@require_GET
+def about_view(request):
+    return render(request, 'tracker/about.html')
+
+
+@require_GET
+def guides_list_view(request):
+    return render(request, 'tracker/guides.html', {'articles': ARTICLES})
+
+
+@require_GET
+def guide_detail_view(request, slug):
+    article = ARTICLES_BY_SLUG.get(slug)
+    if not article:
+        raise Http404('Guide not found')
+    related = [a for a in ARTICLES if a['slug'] != slug][:3]
+    return render(request, 'tracker/guide_detail.html', {'article': article, 'related_articles': related})
+
+
+@require_GET
+def contact_view(request):
+    return render(request, 'tracker/contact.html')
+
+
+@require_GET
+def privacy_view(request):
+    return render(request, 'tracker/privacy.html')
+
+
+@require_GET
+def terms_view(request):
+    return render(request, 'tracker/terms.html')
 
 
 @login_required

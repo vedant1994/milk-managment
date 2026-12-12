@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t.nav_contact }} | {{ t.app_name }}{% endblock %}
+
+{% block content %}
+<div class="row g-4 justify-content-center">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 mb-3">
+      <div class="card-body p-4 p-md-5">
+        <span class="badge rounded-pill text-bg-primary bg-opacity-10 text-primary px-3 py-2 mb-3">
+          <i class="bi bi-envelope-fill me-1"></i>{{ t.nav_contact }}
+        </span>
+        <h1 class="h3 fw-bold mb-2">Direct Support</h1>
+        <p class="text-muted small mb-4">
+          Have a question, feature suggestion, account issue, or feedback about Milk Hisab? Reach out directly via email below.
+        </p>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <div class="p-3 bg-light rounded-3 h-100">
+              <div class="fw-semibold text-dark small mb-1"><i class="bi bi-envelope me-2 text-primary"></i>Support Email</div>
+              <a href="mailto:dudhehisab@gmail.com" class="text-decoration-none fw-semibold">dudhehisab@gmail.com</a>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-3 bg-light rounded-3 h-100">
+              <div class="fw-semibold text-dark small mb-1"><i class="bi bi-globe me-2 text-primary"></i>Website</div>
+              <a href="https://dudhehisab.space" class="text-decoration-none">https://dudhehisab.space</a>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="p-3 bg-light rounded-3">
+              <div class="fw-semibold text-dark small mb-1"><i class="bi bi-clock me-2 text-primary"></i>Response Time</div>
+              <div class="small text-muted">Usually within 24–48 business hours.</div>
+            </div>
+          </div>
+        </div>
+
+        <a href="mailto:dudhehisab@gmail.com" class="btn btn-primary fw-semibold">
+          <i class="bi bi-envelope-fill me-2"></i>Email dudhehisab@gmail.com
+        </a>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h2 class="h6 fw-bold mb-2">Quick Help</h2>
+        <p class="small text-muted mb-3">
+          Forgot your password? Use our <a href="{% url 'password_reset' %}">Password Reset</a> tool or read our <a href="{% url 'guides' %}">Milk Tracking Guides</a>.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{% url 'privacy_policy' %}" class="small text-decoration-none">{{ t.nav_privacy }}</a>
+          <a href="{% url 'terms' %}" class="small text-decoration-none">{{ t.nav_terms }}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

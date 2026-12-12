@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from pathlib import Path
 import sys
+import tempfile
 from urllib.parse import urlparse, parse_qsl
 
 from dotenv import load_dotenv
@@ -115,53 +116,69 @@ WSGI_APPLICATION = 'milk_hisab.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-# Database: PostgreSQL via urlparse (Neon pooled for requests, Neon unpooled for migrations)
+# Database: PostgreSQL in production (ENVIRONMENT=production), SQLite in local development
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASE_URL = (os.getenv('DATABASE_URL') or '').strip()
-DIRECT_DATABASE_URL = (
-    os.getenv('DATABASE_URL_UNPOOLED')
-    or os.getenv('DIRECT_DATABASE_URL')
-    or ''
-).strip()
 _is_migration_cmd = len(sys.argv) > 1 and sys.argv[1] in (
     'migrate', 'makemigrations', 'showmigrations', 'sqlmigrate', 'dbshell',
 )
 _is_test_cmd = len(sys.argv) > 1 and sys.argv[1] == 'test'
 
-_active_db_url = DIRECT_DATABASE_URL if (_is_migration_cmd and DIRECT_DATABASE_URL) else DATABASE_URL
-
-if _active_db_url and not _is_test_cmd:
-    _is_pooled = ('-pooler' in _active_db_url) or (not _is_migration_cmd and bool(DIRECT_DATABASE_URL))
-    tmpPostgres = urlparse(_active_db_url)
-    _pg_options = dict(parse_qsl(tmpPostgres.query))
-    _pg_options.setdefault('sslmode', 'require')
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': tmpPostgres.path.lstrip('/'),
-            'USER': tmpPostgres.username,
-            'PASSWORD': tmpPostgres.password,
-            'HOST': tmpPostgres.hostname,
-            'PORT': tmpPostgres.port or 5432,
-            'OPTIONS': _pg_options,
-            'CONN_MAX_AGE': 0 if _is_pooled else 600,
-            'CONN_HEALTH_CHECKS': True,
-            'DISABLE_SERVER_SIDE_CURSORS': _is_pooled,
+if os.getenv("ENVIRONMENT") == "production" and not _is_test_cmd:
+    _db_url = (
+        (os.getenv("DATABASE_URL_UNPOOLED") or os.getenv("DIRECT_DATABASE_URL"))
+        if _is_migration_cmd
+        else os.getenv("DATABASE_URL")
+    )
+    if os.getenv("DB_HOST"):
+        DATABASES = {
+            "default": {
+                "ENGINE": "django.db.backends.postgresql",
+                "NAME": os.getenv("DB_NAME"),
+                "USER": os.getenv("DB_USER"),
+                "PASSWORD": os.getenv("DB_PASSWORD"),
+                "HOST": os.getenv("DB_HOST"),
+                "PORT": os.getenv("DB_PORT", "5432"),
+                "OPTIONS": {
+                    "sslmode": "require",
+                },
+                "CONN_MAX_AGE": 0,
+                "CONN_HEALTH_CHECKS": True,
+                "DISABLE_SERVER_SIDE_CURSORS": "-pooler" in (os.getenv("DB_HOST") or ""),
+            }
         }
-    }
-else:
-    if not DEBUG and not _is_test_cmd and os.environ.get('DJANGO_ALLOW_SQLITE', 'False').lower() not in ('1', 'true', 'yes'):
-        raise RuntimeError(
-            'PostgreSQL DATABASE_URL must be configured when DEBUG is False '
-            '(or set DJANGO_ALLOW_SQLITE=True for local Docker SQLite).'
+    elif _db_url:
+        _is_pooled = ("-pooler" in _db_url) or (
+            not _is_migration_cmd and bool(os.getenv("DATABASE_URL_UNPOOLED") or os.getenv("DIRECT_DATABASE_URL"))
         )
-    DB_PATH = Path(os.environ.get('DJANGO_DB_PATH', str(BASE_DIR / 'db.sqlite3')))
+        tmpPostgres = urlparse(_db_url)
+        _pg_options = dict(parse_qsl(tmpPostgres.query))
+        _pg_options.setdefault("sslmode", "require")
+        DATABASES = {
+            "default": {
+                "ENGINE": "django.db.backends.postgresql",
+                "NAME": tmpPostgres.path.lstrip("/"),
+                "USER": tmpPostgres.username,
+                "PASSWORD": tmpPostgres.password,
+                "HOST": tmpPostgres.hostname,
+                "PORT": str(tmpPostgres.port or 5432),
+                "OPTIONS": _pg_options,
+                "CONN_MAX_AGE": 0 if _is_pooled else 600,
+                "CONN_HEALTH_CHECKS": True,
+                "DISABLE_SERVER_SIDE_CURSORS": _is_pooled,
+            }
+        }
+    else:
+        raise RuntimeError(
+            "ENVIRONMENT=production requires DB_NAME/DB_USER/DB_PASSWORD/DB_HOST or DATABASE_URL."
+        )
+else:
+    DB_PATH = Path(os.environ.get("DJANGO_DB_PATH", str(BASE_DIR / "db.sqlite3")))
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': DB_PATH,
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": DB_PATH,
         }
     }
 
@@ -268,7 +285,13 @@ if not DEBUG:
     SECURE_HSTS_PRELOAD = True
 
 # Security & Application Logging (never logs passwords or tokens)
-LOG_DIR = Path(os.environ.get('DJANGO_LOG_DIR', str(BASE_DIR / 'logs')))
+# Avoid OneDrive cloud-placeholder file locks (-a---l / Errno 22) when running locally inside OneDrive
+_default_log_dir = (
+    Path(tempfile.gettempdir()) / 'milk-hisab-logs'
+    if 'onedrive' in str(BASE_DIR).lower()
+    else BASE_DIR / 'logs'
+)
+LOG_DIR = Path(os.environ.get('DJANGO_LOG_DIR', str(_default_log_dir)))
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 LOGGING = {
@@ -286,6 +309,8 @@ LOGGING = {
             'filename': str(LOG_DIR / 'security.log'),
             'maxBytes': 1024 * 1024,
             'backupCount': 5,
+            'delay': True,
+            'encoding': 'utf-8',
             'formatter': 'security',
         },
         'console': {

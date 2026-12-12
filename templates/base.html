@@ -16,13 +16,13 @@
 
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=2">
   {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-light d-flex flex-column min-vh-100" data-lang="{{ lang }}">
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top">
     <div class="container">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2 me-2" href="{% url 'dashboard' %}">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2 me-2" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}">
         <span class="brand-badge bg-white text-primary rounded-3 d-inline-flex align-items-center justify-content-center">
           <i class="bi bi-droplet-fill"></i>
         </span>
@@ -77,13 +77,18 @@
         {% if user.is_authenticated %}
           <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 mt-2 mt-lg-0">
             <li class="nav-item">
-              <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active fw-semibold{% endif %}" href="{% url 'dashboard' %}">
+              <a class="nav-link text-white {% if request.resolver_match.url_name == 'dashboard' %}active fw-semibold{% endif %}" href="{% url 'dashboard' %}">
                 <i class="bi bi-speedometer2 me-1"></i>{{ t.nav_dashboard }}
               </a>
             </li>
             <li class="nav-item">
-              <a class="nav-link {% if request.resolver_match.url_name == 'settings' %}active fw-semibold{% endif %}" href="{% url 'settings' %}">
+              <a class="nav-link text-white {% if request.resolver_match.url_name == 'settings' %}active fw-semibold{% endif %}" href="{% url 'settings' %}">
                 <i class="bi bi-sliders me-1"></i>{{ t.nav_preferences }}
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-white {% if request.resolver_match.url_name == 'guides' or request.resolver_match.url_name == 'guide_detail' %}active fw-semibold{% endif %}" href="{% url 'guides' %}">
+                <i class="bi bi-book me-1"></i>{{ t.nav_guides }}
               </a>
             </li>
           </ul>
@@ -97,12 +102,33 @@
             </form>
           </div>
         {% else %}
-          <ul class="navbar-nav ms-auto mt-2 mt-lg-0">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 mt-2 mt-lg-0">
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'login' %}">{{ t.nav_login }}</a>
+              <a class="nav-link text-white {% if request.resolver_match.url_name == 'home' %}active fw-semibold{% endif %}" href="{% url 'home' %}">{{ t.nav_home }}</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'register' %}">{{ t.nav_register }}</a>
+              <a class="nav-link text-white {% if request.resolver_match.url_name == 'features' %}active fw-semibold{% endif %}" href="{% url 'features' %}">{{ t.nav_features }}</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-white {% if request.resolver_match.url_name == 'guides' or request.resolver_match.url_name == 'guide_detail' %}active fw-semibold{% endif %}" href="{% url 'guides' %}">{{ t.nav_guides }}</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-white {% if request.resolver_match.url_name == 'about' %}active fw-semibold{% endif %}" href="{% url 'about' %}">{{ t.nav_about }}</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-white {% if request.resolver_match.url_name == 'contact' %}active fw-semibold{% endif %}" href="{% url 'contact' %}">{{ t.nav_contact }}</a>
+            </li>
+          </ul>
+          <ul class="navbar-nav ms-auto mt-2 mt-lg-0 me-lg-2 gap-2 align-items-lg-center pb-2 pb-lg-0">
+            <li class="nav-item">
+              <a class="btn btn-sm btn-outline-light fw-semibold rounded-pill px-3 w-100" href="{% url 'login' %}">
+                <i class="bi bi-box-arrow-in-right me-1"></i>{{ t.nav_login }}
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="btn btn-sm btn-light text-primary fw-semibold rounded-pill px-3 w-100" href="{% url 'register' %}">
+                <i class="bi bi-person-plus-fill me-1"></i>{{ t.nav_register }}
+              </a>
             </li>
           </ul>
         {% endif %}
@@ -134,10 +160,23 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="bg-white border-top py-3 mt-auto">
-    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2 small text-muted">
-      <span><i class="bi bi-droplet text-primary me-1"></i>{{ t.footer_tagline }}</span>
-      <span id="pwaFooterHint" class="d-none d-sm-inline">{{ t.footer_pwa }}</span>
+  <footer class="bg-white border-top py-4 mt-auto">
+    <div class="container">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 small text-muted">
+        <div>
+          <span class="fw-semibold text-dark"><i class="bi bi-droplet-fill text-primary me-1"></i>{{ t.footer_tagline }}</span>
+          <div class="mt-1 d-none d-sm-block">{{ t.footer_pwa }}</div>
+        </div>
+        <nav aria-label="Footer navigation" class="d-flex flex-wrap gap-3">
+          <a href="{% url 'home' %}" class="text-decoration-none text-muted">{{ t.nav_home }}</a>
+          <a href="{% url 'features' %}" class="text-decoration-none text-muted">{{ t.nav_features }}</a>
+          <a href="{% url 'guides' %}" class="text-decoration-none text-muted">{{ t.nav_guides }}</a>
+          <a href="{% url 'about' %}" class="text-decoration-none text-muted">{{ t.nav_about }}</a>
+          <a href="{% url 'contact' %}" class="text-decoration-none text-muted">{{ t.nav_contact }}</a>
+          <a href="{% url 'privacy_policy' %}" class="text-decoration-none text-muted">{{ t.nav_privacy }}</a>
+          <a href="{% url 'terms' %}" class="text-decoration-none text-muted">{{ t.nav_terms }}</a>
+        </nav>
+      </div>
     </div>
   </footer>
 
@@ -159,8 +198,8 @@
   </script>
 
   <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
-  <script src="{% static 'js/db.js' %}"></script>
-  <script src="{% static 'js/sync.js' %}"></script>
+  <script src="{% static 'js/db.js' %}?v=2"></script>
+  <script src="{% static 'js/sync.js' %}?v=2"></script>
   <script>
     // Save selected language locally for offline reload support
     document.querySelectorAll('.lang-switch-form').forEach((form) => {
@@ -196,7 +235,8 @@
             await window.MilkDB.clearAll();
           }
           if ('caches' in window) {
-            await caches.delete('milk-hisab-pages-v1');
+            const keys = await caches.keys();
+            await Promise.all(keys.filter((k) => k.startsWith('milk-hisab-pages-')).map((k) => caches.delete(k)));
           }
         } catch (_) {}
         logoutForm.dataset.cleaned = '1';
