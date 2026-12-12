@@ -7,10 +7,12 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from .forms import RegisterForm, UserMilkSettingsForm
+from .i18n import VALID_LANG_CODES
 from .models import MilkSession, MilkType
 from .security import get_client_ip, security_logger
 from .services import get_filtered_entries, get_user_settings
@@ -126,3 +128,30 @@ def revoke_other_sessions_view(request):
         f'Signed out {revoked_count} other active device session(s).' if revoked_count else 'No other active sessions found.',
     )
     return redirect('settings')
+
+
+def set_language_view(request):
+    """Switch active UI language between English, Gujarati, and Hindi."""
+    lang_code = (
+        request.POST.get('lang')
+        or request.GET.get('lang')
+        or 'en'
+    ).strip().lower()
+    if lang_code not in VALID_LANG_CODES:
+        lang_code = 'en'
+
+    request.session['app_lang'] = lang_code
+
+    next_url = request.POST.get('next') or request.GET.get('next') or request.META.get('HTTP_REFERER') or '/'
+    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = '/'
+
+    response = redirect(next_url)
+    response.set_cookie(
+        'milk_hisab_lang',
+        lang_code,
+        max_age=60 * 60 * 24 * 365,
+        samesite='Lax',
+        secure=request.is_secure(),
+    )
+    return response

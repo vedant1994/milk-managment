@@ -2,11 +2,36 @@
   const root = document.getElementById('appRoot');
   if (!root) return;
 
-  const SESSION_LABELS = {
-    morning: 'Morning',
-    evening: 'Evening',
-    full_day: 'Full Day',
+  const tr = (key) => (typeof global.t === 'function' ? global.t(key) : key);
+
+  const LOCALE_MAP = {
+    en: 'en-IN',
+    gu: 'gu-IN',
+    hi: 'hi-IN',
   };
+
+  function getLocale() {
+    return LOCALE_MAP[global.MILK_LANG] || 'en-IN';
+  }
+
+  function getSessionLabel(sessionCode) {
+    if (sessionCode === 'morning') return tr('session_morning');
+    if (sessionCode === 'evening') return tr('session_evening');
+    if (sessionCode === 'full_day') return tr('session_full_day');
+    return sessionCode;
+  }
+
+  function getMilkTypeLabel(typeVal) {
+    const map = {
+      'Cow': 'milk_cow',
+      'Buffalo': 'milk_buffalo',
+      'Full Cream': 'milk_full_cream',
+      'Toned': 'milk_toned',
+      'Mixed': 'milk_mixed',
+      'Other': 'milk_other',
+    };
+    return map[typeVal] ? tr(map[typeVal]) : typeVal;
+  }
 
   const state = {
     username: root.dataset.username || '',
@@ -34,6 +59,7 @@
     allTimeBtn: document.getElementById('allTimeBtn'),
     searchFilter: document.getElementById('searchFilterInput'),
     tbody: document.getElementById('entriesTableBody'),
+    mobileList: document.getElementById('entriesMobileList'),
     kpiTotalLiters: document.getElementById('kpiTotalLiters'),
     kpiDaysCount: document.getElementById('kpiDaysCount'),
     kpiTotalAmount: document.getElementById('kpiTotalAmount'),
@@ -49,7 +75,9 @@
     downloadExcelBtn: document.getElementById('downloadExcelBtn'),
     downloadPdfBtn: document.getElementById('downloadPdfBtn'),
     quickLogTodayBtn: document.getElementById('quickLogTodayBtn'),
+    quickLogMobileBtn: document.getElementById('quickLogMobileBtn'),
     openAddModalBtn: document.getElementById('openAddModalBtn'),
+    openAddMobileBtn: document.getElementById('openAddMobileBtn'),
     markAllPaidBtn: document.getElementById('markAllPaidBtn'),
     whatsappBtn: document.getElementById('whatsappBtn'),
     shareOtherBtn: document.getElementById('shareOtherBtn'),
@@ -80,14 +108,14 @@
     if (!isoDate) return '';
     const [y, m, d] = isoDate.split('-').map(Number);
     const dt = new Date(y, m - 1, d);
-    return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    return dt.toLocaleDateString(getLocale(), { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
   function getPeriodLabel() {
-    if (state.selectedMonth === 'all') return 'All Time';
+    if (state.selectedMonth === 'all') return tr('all_time');
     const [y, m] = state.selectedMonth.split('-').map(Number);
     if (!y || !m) return state.selectedMonth;
-    return new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    return new Date(y, m - 1, 1).toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' });
   }
 
   function getFilteredEntries() {
@@ -98,7 +126,7 @@
           return false;
         }
         if (q) {
-          const hay = `${entry.milk_type} ${entry.notes} ${entry.session_label || entry.session} ${entry.date}`.toLowerCase();
+          const hay = `${entry.milk_type} ${getMilkTypeLabel(entry.milk_type)} ${entry.notes} ${getSessionLabel(entry.session)} ${entry.date}`.toLowerCase();
           return hay.includes(q);
         }
         return true;
@@ -128,22 +156,25 @@
     const dailyAvgSpend = daysCount > 0 ? totalAmount / daysCount : 0;
     const dailyAvgLiters = daysCount > 0 ? totalLiters / daysCount : 0;
 
+    const dayLabel = daysCount === 1 ? tr('day_word') : tr('days_word');
+    const entryLabel = filtered.length === 1 ? tr('entry_word') : tr('entries_word');
+
     els.kpiTotalLiters.textContent = `${totalLiters.toFixed(2)} L`;
-    els.kpiDaysCount.textContent = `${daysCount} day${daysCount === 1 ? '' : 's'} • ${filtered.length} entr${filtered.length === 1 ? 'y' : 'ies'}`;
+    els.kpiDaysCount.textContent = `${daysCount} ${dayLabel} • ${filtered.length} ${entryLabel}`;
     els.kpiTotalAmount.textContent = fmtMoney(totalAmount);
     els.kpiDailyAvg.textContent = fmtMoney(dailyAvgSpend);
-    els.kpiDailyLitersAvg.textContent = `${dailyAvgLiters.toFixed(2)} L / day`;
+    els.kpiDailyLitersAvg.textContent = `${dailyAvgLiters.toFixed(2)} L ${tr('per_day')}`;
     els.kpiUnpaidAmount.textContent = fmtMoney(unpaidAmount);
-    els.kpiPaidText.textContent = `Paid: ${fmtMoney(paidAmount)}`;
+    els.kpiPaidText.textContent = `${tr('paid_prefix')} ${fmtMoney(paidAmount)}`;
 
     if (state.monthlyBudget && state.monthlyBudget > 0 && state.selectedMonth !== 'all') {
       const pct = Math.min(100, Math.round((totalAmount / state.monthlyBudget) * 100));
-      els.kpiBudgetText.textContent = `${pct}% of ${fmtMoney(state.monthlyBudget)} budget`;
+      els.kpiBudgetText.textContent = `${pct}% ${tr('budget_of')} ${fmtMoney(state.monthlyBudget)} ${tr('budget_word')}`;
       els.budgetProgressWrap.classList.remove('d-none');
       els.budgetProgressBar.style.width = `${pct}%`;
       els.budgetProgressBar.className = `progress-bar ${pct >= 100 ? 'bg-danger' : pct >= 80 ? 'bg-warning' : 'bg-success'}`;
     } else {
-      els.kpiBudgetText.textContent = `Avg ${fmtMoney(avgRate)}/L`;
+      els.kpiBudgetText.textContent = `${tr('avg_word')} ${fmtMoney(avgRate)}/L`;
       els.budgetProgressWrap.classList.add('d-none');
     }
 
@@ -152,14 +183,14 @@
     }
 
     renderSpendingBars(filtered);
-    renderTable(filtered);
+    renderLedger(filtered);
     updateExportLinks();
   }
 
   function renderSpendingBars(filtered) {
     if (!els.spendingBars) return;
     if (!filtered.length) {
-      els.spendingBars.innerHTML = '<div class="text-muted small py-3">Add entries to see your daily spending trend.</div>';
+      els.spendingBars.innerHTML = `<div class="text-muted small py-3">${global.MilkSync.escapeHtml(tr('chart_empty'))}</div>`;
       return;
     }
 
@@ -187,60 +218,113 @@
       .join('');
   }
 
-  function renderTable(filtered) {
+  function renderLedger(filtered) {
     const esc = global.MilkSync.escapeHtml;
     if (!filtered.length) {
-      els.tbody.innerHTML = `
-        <tr>
-          <td colspan="9" class="text-center py-5 text-muted">
-            <i class="bi bi-droplet fs-2 d-block mb-2 text-primary opacity-50"></i>
-            No milk entries found for <strong>${esc(getPeriodLabel())}</strong>.
-            <div class="mt-2">
-              <button type="button" class="btn btn-sm btn-primary" id="emptyAddBtn">Add First Entry</button>
-            </div>
-          </td>
-        </tr>
+      const emptyHtml = `
+        <div class="text-center py-5 text-muted px-3">
+          <i class="bi bi-droplet fs-2 d-block mb-2 text-primary opacity-50"></i>
+          ${esc(tr('no_entries_for'))} <strong>${esc(getPeriodLabel())}</strong>.
+          <div class="mt-3">
+            <button type="button" class="btn btn-sm btn-primary empty-add-trigger">${esc(tr('add_first_entry'))}</button>
+          </div>
+        </div>
       `;
-      const emptyBtn = document.getElementById('emptyAddBtn');
-      if (emptyBtn) emptyBtn.addEventListener('click', openAddModal);
+      if (els.tbody) {
+        els.tbody.innerHTML = `<tr><td colspan="9">${emptyHtml}</td></tr>`;
+      }
+      if (els.mobileList) {
+        els.mobileList.innerHTML = emptyHtml;
+      }
       return;
     }
 
-    els.tbody.innerHTML = filtered
-      .map((e) => {
-        const sessionLabel = e.session_label || SESSION_LABELS[e.session] || e.session;
-        const pendingBadge = e.pending_sync
-          ? ' <span class="badge text-bg-warning ms-1" title="Waiting to sync"><i class="bi bi-cloud-upload"></i></span>'
-          : '';
-        const paidBadge = e.is_paid
-          ? '<span class="badge rounded-pill text-bg-success status-pill-btn">Paid</span>'
-          : '<span class="badge rounded-pill text-bg-danger-subtle text-danger border border-danger-subtle status-pill-btn">Unpaid</span>';
-        return `
-          <tr data-uuid="${esc(e.client_uuid)}">
-            <td class="fw-semibold text-nowrap">${esc(formatDateDisplay(e.date))}${pendingBadge}</td>
-            <td><span class="badge text-bg-light border text-dark">${esc(sessionLabel)}</span></td>
-            <td>${esc(e.milk_type)}</td>
-            <td class="text-end fw-semibold">${Number(e.quantity_liters).toFixed(2)}</td>
-            <td class="text-end text-muted">${fmtMoney(e.rate_per_liter)}</td>
-            <td class="text-end fw-bold">${fmtMoney(e.total_amount)}</td>
-            <td class="text-center">
-              <button type="button" class="btn btn-link p-0 text-decoration-none toggle-paid-btn" data-uuid="${esc(e.client_uuid)}" title="Toggle Paid/Unpaid">
-                ${paidBadge}
-              </button>
-            </td>
-            <td class="small text-muted">${esc(e.notes || '')}</td>
-            <td class="text-end text-nowrap">
-              <button type="button" class="btn btn-sm btn-outline-primary edit-entry-btn me-1" data-uuid="${esc(e.client_uuid)}" title="Edit">
-                <i class="bi bi-pencil"></i>
-              </button>
-              <button type="button" class="btn btn-sm btn-outline-danger delete-entry-btn" data-uuid="${esc(e.client_uuid)}" title="Delete">
-                <i class="bi bi-trash"></i>
-              </button>
-            </td>
-          </tr>
-        `;
-      })
-      .join('');
+    if (els.tbody) {
+      els.tbody.innerHTML = filtered
+        .map((e) => {
+          const sessionLabel = getSessionLabel(e.session);
+          const typeLabel = getMilkTypeLabel(e.milk_type);
+          const pendingBadge = e.pending_sync
+            ? ' <span class="badge text-bg-warning ms-1"><i class="bi bi-cloud-upload"></i></span>'
+            : '';
+          const paidBadge = e.is_paid
+            ? `<span class="badge rounded-pill text-bg-success status-pill-btn">${esc(tr('status_paid'))}</span>`
+            : `<span class="badge rounded-pill text-bg-danger-subtle text-danger border border-danger-subtle status-pill-btn">${esc(tr('status_unpaid'))}</span>`;
+          return `
+            <tr data-uuid="${esc(e.client_uuid)}">
+              <td class="fw-semibold text-nowrap">${esc(formatDateDisplay(e.date))}${pendingBadge}</td>
+              <td><span class="badge text-bg-light border text-dark">${esc(sessionLabel)}</span></td>
+              <td>${esc(typeLabel)}</td>
+              <td class="text-end fw-semibold">${Number(e.quantity_liters).toFixed(2)}</td>
+              <td class="text-end text-muted">${fmtMoney(e.rate_per_liter)}</td>
+              <td class="text-end fw-bold">${fmtMoney(e.total_amount)}</td>
+              <td class="text-center">
+                <button type="button" class="btn btn-link p-0 text-decoration-none toggle-paid-btn" data-uuid="${esc(e.client_uuid)}">
+                  ${paidBadge}
+                </button>
+              </td>
+              <td class="small text-muted">${esc(e.notes || '')}</td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-primary edit-entry-btn me-1" data-uuid="${esc(e.client_uuid)}" title="${esc(tr('btn_edit'))}">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger delete-entry-btn" data-uuid="${esc(e.client_uuid)}" title="${esc(tr('btn_delete'))}">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    if (els.mobileList) {
+      els.mobileList.innerHTML = filtered
+        .map((e) => {
+          const sessionLabel = getSessionLabel(e.session);
+          const typeLabel = getMilkTypeLabel(e.milk_type);
+          const pendingBadge = e.pending_sync
+            ? ' <span class="badge text-bg-warning ms-1"><i class="bi bi-cloud-upload"></i></span>'
+            : '';
+          const paidBadge = e.is_paid
+            ? `<span class="badge rounded-pill text-bg-success status-pill-btn">${esc(tr('status_paid'))}</span>`
+            : `<span class="badge rounded-pill text-bg-danger-subtle text-danger border border-danger-subtle status-pill-btn">${esc(tr('status_unpaid'))}</span>`;
+          const notesHtml = e.notes ? `<div class="small text-muted mt-1"><i class="bi bi-chat-left-text me-1"></i>${esc(e.notes)}</div>` : '';
+
+          return `
+            <div class="ledger-mobile-card" data-uuid="${esc(e.client_uuid)}">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="fw-bold">${esc(formatDateDisplay(e.date))}${pendingBadge}</div>
+                  <div class="small text-muted mt-1">
+                    <span class="badge text-bg-light border text-dark me-1">${esc(sessionLabel)}</span>
+                    <span>${esc(typeLabel)}</span>
+                  </div>
+                </div>
+                <div class="text-end">
+                  <div class="fs-5 fw-bold text-dark">${fmtMoney(e.total_amount)}</div>
+                  <div class="small text-muted">${Number(e.quantity_liters).toFixed(2)} L × ${fmtMoney(e.rate_per_liter)}</div>
+                </div>
+              </div>
+              ${notesHtml}
+              <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top border-light-subtle">
+                <button type="button" class="btn btn-link p-0 text-decoration-none toggle-paid-btn" data-uuid="${esc(e.client_uuid)}">
+                  ${paidBadge}
+                </button>
+                <div class="d-flex gap-2">
+                  <button type="button" class="btn btn-sm btn-outline-primary edit-entry-btn" data-uuid="${esc(e.client_uuid)}">
+                    <i class="bi bi-pencil me-1"></i>${esc(tr('btn_edit'))}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger delete-entry-btn" data-uuid="${esc(e.client_uuid)}">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
   }
 
   function recalcModalTotal() {
@@ -252,7 +336,7 @@
   }
 
   function openAddModal() {
-    els.entryModalLabel.textContent = 'Add Milk Entry';
+    els.entryModalLabel.textContent = tr('add_milk_entry');
     els.entryClientUuid.value = '';
     els.entryDate.value = state.today;
     els.entrySession.value = new Date().getHours() >= 15 ? 'evening' : 'morning';
@@ -268,7 +352,7 @@
   function openEditModal(clientUuid) {
     const entry = state.entries.find((e) => e.client_uuid === clientUuid);
     if (!entry) return;
-    els.entryModalLabel.textContent = 'Edit Milk Entry';
+    els.entryModalLabel.textContent = tr('edit_milk_entry');
     els.entryClientUuid.value = entry.client_uuid;
     els.entryDate.value = entry.date;
     els.entrySession.value = entry.session || 'morning';
@@ -290,20 +374,20 @@
     const daysCount = new Set(filtered.map((e) => e.date)).size;
 
     const lines = [
-      `🥛 *Milk Hisab — ${getPeriodLabel()}*`,
-      `👤 Account: ${state.displayName}${state.vendorName ? ` | Dairy: ${state.vendorName}` : ''}`,
-      `📅 Days: ${daysCount} | 💧 Total Milk: ${totalLiters.toFixed(2)} L`,
-      `💰 Total Amount: ${fmtMoney(totalAmount)}`,
-      `✅ Paid: ${fmtMoney(paidAmount)} | ⏳ Balance Due: ${fmtMoney(unpaidAmount)}`,
+      `🥛 *${tr('wa_header')} — ${getPeriodLabel()}*`,
+      `👤 ${tr('wa_account')}: ${state.displayName}${state.vendorName ? ` | ${tr('wa_dairy')}: ${state.vendorName}` : ''}`,
+      `📅 ${tr('wa_days')}: ${daysCount} | 💧 ${tr('wa_total_milk')}: ${totalLiters.toFixed(2)} L`,
+      `💰 ${tr('wa_total_amount')}: ${fmtMoney(totalAmount)}`,
+      `✅ ${tr('wa_paid')}: ${fmtMoney(paidAmount)} | ⏳ ${tr('wa_balance_due')}: ${fmtMoney(unpaidAmount)}`,
       '',
-      '📋 *Daily Details:*',
+      `📋 *${tr('wa_daily_details')}*`,
     ];
 
     if (!filtered.length) {
-      lines.push('No entries recorded for this period.');
+      lines.push(tr('wa_no_entries'));
     } else {
       for (const e of filtered) {
-        const sess = SESSION_LABELS[e.session] || e.session;
+        const sess = getSessionLabel(e.session);
         const statusIcon = e.is_paid ? '✅' : '⏳';
         const noteStr = e.notes ? ` (${e.notes})` : '';
         lines.push(
@@ -311,7 +395,7 @@
         );
       }
     }
-    lines.push('', 'Sent via Milk Hisab');
+    lines.push('', tr('wa_footer'));
     return lines.join('\n');
   }
 
@@ -331,7 +415,7 @@
   }
 
   async function shareViaOtherApps(text) {
-    const title = `Milk Hisab - ${getPeriodLabel()}`;
+    const title = `${tr('wa_header')} - ${getPeriodLabel()}`;
     if (navigator.share) {
       try {
         await navigator.share({ title, text });
@@ -342,10 +426,29 @@
     }
     try {
       await navigator.clipboard.writeText(text);
-      global.MilkSync.showToast('Hisab copied! Paste it into any app.', 'success');
+      global.MilkSync.showToast(tr('toast_copied_paste'), 'success');
     } catch (_) {
       openShareModal();
     }
+  }
+
+  async function handleQuickLog() {
+    const qty = state.defaultQty;
+    const rate = state.defaultRate;
+    const total = Number((qty * rate).toFixed(2));
+    const sess = new Date().getHours() >= 15 ? 'evening' : 'morning';
+    await global.MilkSync.queueUpsert({
+      date: state.today,
+      session: sess,
+      session_label: getSessionLabel(sess),
+      milk_type: state.defaultType,
+      quantity_liters: qty,
+      rate_per_liter: rate,
+      total_amount: total,
+      is_paid: false,
+      notes: tr('quick_log'),
+    });
+    global.MilkSync.showToast(`${tr('toast_quick_logged')}: ${qty}L (${fmtMoney(total)})`, 'success');
   }
 
   async function refreshFromLocalDB(applySettings = false) {
@@ -366,29 +469,13 @@
   }
 
   function bindEvents() {
-    if (els.openAddModalBtn) {
-      els.openAddModalBtn.addEventListener('click', openAddModal);
-    }
+    [els.openAddModalBtn, els.openAddMobileBtn].forEach((btn) => {
+      if (btn) btn.addEventListener('click', openAddModal);
+    });
 
-    if (els.quickLogTodayBtn) {
-      els.quickLogTodayBtn.addEventListener('click', async () => {
-        const qty = state.defaultQty;
-        const rate = state.defaultRate;
-        const total = Number((qty * rate).toFixed(2));
-        await global.MilkSync.queueUpsert({
-          date: state.today,
-          session: new Date().getHours() >= 15 ? 'evening' : 'morning',
-          session_label: new Date().getHours() >= 15 ? 'Evening' : 'Morning',
-          milk_type: state.defaultType,
-          quantity_liters: qty,
-          rate_per_liter: rate,
-          total_amount: total,
-          is_paid: false,
-          notes: 'Quick log',
-        });
-        global.MilkSync.showToast(`Logged ${qty}L (${fmtMoney(total)}) for today!`, 'success');
-      });
-    }
+    [els.quickLogTodayBtn, els.quickLogMobileBtn].forEach((btn) => {
+      if (btn) btn.addEventListener('click', handleQuickLog);
+    });
 
     document.querySelectorAll('.qty-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -408,7 +495,7 @@
           client_uuid: els.entryClientUuid.value || undefined,
           date: els.entryDate.value,
           session: sessionVal,
-          session_label: SESSION_LABELS[sessionVal] || sessionVal,
+          session_label: getSessionLabel(sessionVal),
           milk_type: els.entryMilkType.value,
           quantity_liters: parseFloat(els.entryQty.value),
           rate_per_liter: parseFloat(els.entryRate.value),
@@ -419,49 +506,52 @@
         if (entryModal) entryModal.hide();
         await global.MilkSync.queueUpsert(payload);
         global.MilkSync.showToast(
-          navigator.onLine ? 'Milk entry saved & synced.' : 'Saved offline! Will sync automatically.',
+          navigator.onLine ? tr('toast_saved_online') : tr('toast_saved_offline'),
           navigator.onLine ? 'success' : 'warning'
         );
       });
     }
 
-    if (els.tbody) {
-      els.tbody.addEventListener('click', async (e) => {
-        const editBtn = e.target.closest('.edit-entry-btn');
-        if (editBtn) {
-          openEditModal(editBtn.dataset.uuid);
-          return;
+    // Shared event delegation for both desktop table rows and mobile ledger cards
+    root.addEventListener('click', async (e) => {
+      if (e.target.closest('.empty-add-trigger')) {
+        openAddModal();
+        return;
+      }
+      const editBtn = e.target.closest('.edit-entry-btn');
+      if (editBtn) {
+        openEditModal(editBtn.dataset.uuid);
+        return;
+      }
+      const delBtn = e.target.closest('.delete-entry-btn');
+      if (delBtn) {
+        if (confirm(tr('confirm_delete'))) {
+          await global.MilkSync.queueDelete(delBtn.dataset.uuid);
+          global.MilkSync.showToast(tr('toast_deleted'), 'secondary');
         }
-        const delBtn = e.target.closest('.delete-entry-btn');
-        if (delBtn) {
-          if (confirm('Delete this milk entry?')) {
-            await global.MilkSync.queueDelete(delBtn.dataset.uuid);
-            global.MilkSync.showToast('Entry deleted.', 'secondary');
-          }
-          return;
+        return;
+      }
+      const toggleBtn = e.target.closest('.toggle-paid-btn');
+      if (toggleBtn) {
+        const entry = state.entries.find((item) => item.client_uuid === toggleBtn.dataset.uuid);
+        if (entry) {
+          await global.MilkSync.queueUpsert({ ...entry, is_paid: !entry.is_paid });
         }
-        const toggleBtn = e.target.closest('.toggle-paid-btn');
-        if (toggleBtn) {
-          const entry = state.entries.find((item) => item.client_uuid === toggleBtn.dataset.uuid);
-          if (entry) {
-            await global.MilkSync.queueUpsert({ ...entry, is_paid: !entry.is_paid });
-          }
-        }
-      });
-    }
+      }
+    });
 
     if (els.markAllPaidBtn) {
       els.markAllPaidBtn.addEventListener('click', async () => {
         const unpaid = getFilteredEntries().filter((e) => !e.is_paid);
         if (!unpaid.length) {
-          global.MilkSync.showToast('All entries in this period are already paid.', 'info');
+          global.MilkSync.showToast(tr('toast_all_already_paid'), 'info');
           return;
         }
-        if (!confirm(`Mark ${unpaid.length} unpaid entry(s) as Paid?`)) return;
+        if (!confirm(tr('confirm_mark_paid'))) return;
         for (const entry of unpaid) {
           await global.MilkSync.queueUpsert({ ...entry, is_paid: true });
         }
-        global.MilkSync.showToast(`Marked ${unpaid.length} entries as Paid!`, 'success');
+        global.MilkSync.showToast(`${unpaid.length} ${tr('toast_marked_paid')}`, 'success');
       });
     }
 
@@ -506,11 +596,11 @@
       els.copyHisabBtn.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(els.sharePreviewText.value);
-          global.MilkSync.showToast('Hisab copied to clipboard!', 'success');
+          global.MilkSync.showToast(tr('toast_copied'), 'success');
         } catch (_) {
           els.sharePreviewText.select();
           document.execCommand('copy');
-          global.MilkSync.showToast('Hisab copied!', 'success');
+          global.MilkSync.showToast(tr('toast_copied'), 'success');
         }
       });
     }
@@ -527,7 +617,7 @@
       btn.addEventListener('click', (e) => {
         if (!navigator.onLine) {
           e.preventDefault();
-          global.MilkSync.showToast('Excel/PDF download requires an internet connection.', 'warning');
+          global.MilkSync.showToast(tr('toast_export_offline'), 'warning');
         }
       });
     });

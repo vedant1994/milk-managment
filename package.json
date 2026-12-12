@@ -1,0 +1,12 @@
+{
+  "name": "milk-hisab",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/manage.mjs build",
+    "start": "node scripts/manage.mjs start"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23"
+  }
+}

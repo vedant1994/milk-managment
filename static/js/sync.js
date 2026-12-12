@@ -2,6 +2,8 @@
   let syncInFlight = null;
   let syncPendingRerun = false;
 
+  const tr = (key) => (typeof global.t === 'function' ? global.t(key) : key);
+
   function getCookie(name) {
     const match = document.cookie.match(new RegExp('(^|; )' + name + '=([^;]*)'));
     return match ? decodeURIComponent(match[2]) : '';
@@ -64,7 +66,7 @@
       offlineBanner.classList.toggle('d-none', online);
     }
     if (offlinePendingLabel) {
-      offlinePendingLabel.textContent = `${pendingCount} pending`;
+      offlinePendingLabel.textContent = `${pendingCount} ${tr('pending_suffix')}`;
     }
 
     if (!dot || !text) return;
@@ -72,16 +74,16 @@
     dot.classList.remove('bg-success', 'bg-warning', 'bg-danger', 'bg-info');
     if (isSyncing) {
       dot.classList.add('bg-info');
-      text.textContent = 'Syncing...';
+      text.textContent = tr('status_syncing');
     } else if (!online) {
       dot.classList.add('bg-warning');
-      text.textContent = pendingCount > 0 ? `Offline (${pendingCount})` : 'Offline';
+      text.textContent = pendingCount > 0 ? `${tr('status_offline')} (${pendingCount})` : tr('status_offline');
     } else if (pendingCount > 0) {
       dot.classList.add('bg-warning');
-      text.textContent = `Pending (${pendingCount})`;
+      text.textContent = `${tr('status_pending')} (${pendingCount})`;
     } else {
       dot.classList.add('bg-success');
-      text.textContent = 'Synced';
+      text.textContent = tr('status_synced');
     }
   }
 
@@ -160,7 +162,7 @@
     }
     if (!navigator.onLine) {
       await updateStatusUI(false);
-      if (manual) showToast('You are offline. Changes will auto-sync when connected.', 'warning');
+      if (manual) showToast(tr('toast_saved_offline'), 'warning');
       return { synced: false, offline: true };
     }
 
@@ -181,7 +183,7 @@
             body: JSON.stringify({ operations: pendingOps }),
           });
           if (resp.status === 401) {
-            showToast('Session expired. Please log in again to sync.', 'warning');
+            showToast(tr('toast_session_expired'), 'warning');
             return { synced: false, authRequired: true };
           }
           if (!resp.ok) throw new Error(`Sync failed (${resp.status})`);
@@ -191,7 +193,7 @@
             await global.MilkDB.removeOps(data.synced_op_ids);
           }
           if (manual && pendingOps.length > 0) {
-            showToast(`Synced ${data.synced_op_ids.length} offline change(s)!`, 'success');
+            showToast(`${data.synced_op_ids.length} ${tr('toast_sync_done')}`, 'success');
           }
         } else {
           const resp = await fetch('/api/entries/?month=all', { credentials: 'same-origin' });
@@ -200,7 +202,7 @@
           }
           if (!resp.ok) throw new Error(`Fetch failed (${resp.status})`);
           data = await resp.json();
-          if (manual) showToast('Ledger is up to date.', 'success');
+          if (manual) showToast(tr('toast_up_to_date'), 'success');
         }
 
         if (data && Array.isArray(data.entries)) {
@@ -217,7 +219,7 @@
         return { synced: true, data };
       } catch (err) {
         if (manual) {
-          showToast('Could not reach server. Saved locally.', 'warning');
+          showToast(tr('toast_saved_offline'), 'warning');
         }
         await registerBackgroundSync();
         return { synced: false, error: err.message };
@@ -241,13 +243,13 @@
     }
 
     global.addEventListener('online', () => {
-      showToast('Back online! Syncing milk entries...', 'info');
+      showToast(tr('toast_back_online'), 'info');
       syncNow(false);
     });
 
     global.addEventListener('offline', () => {
       updateStatusUI(false);
-      showToast('Offline mode active. Changes will sync automatically later.', 'warning');
+      showToast(tr('toast_offline_mode'), 'warning');
     });
 
     document.addEventListener('visibilitychange', () => {

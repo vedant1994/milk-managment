@@ -39,7 +39,11 @@ class Command(BaseCommand):
                 raise CommandError('pg_dump is required for PostgreSQL backups. Install postgresql-client.')
 
             # Prefer direct Neon connection string for pg_dump
-            db_url = os.environ.get('DIRECT_DATABASE_URL') or os.environ.get('DATABASE_URL')
+            db_url = (
+                os.environ.get('DATABASE_URL_UNPOOLED')
+                or os.environ.get('DIRECT_DATABASE_URL')
+                or os.environ.get('DATABASE_URL')
+            )
             if not db_url:
                 raise CommandError('DIRECT_DATABASE_URL or DATABASE_URL must be set for PostgreSQL backup.')
 

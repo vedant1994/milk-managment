@@ -1,8 +1,45 @@
-# Free 24/7 Deployment Guide for Milk Hisab
+# Push & Free 24/7 Deployment Guide for Milk Hisab
 
 Because Milk Hisab is a **PWA with background sync**, it needs **HTTPS** in production so phones and desktops can install it as an app and run Service Workers.
 
-Below are the best **free** ways to publish Milk Hisab and keep it running **24 hours a day**.
+---
+
+## Step 1: Verify & Push Code to GitHub
+
+1. **Check that secrets and local files are ignored**
+   Run in PowerShell inside `milk-hisab`:
+   ```powershell
+   git status -u
+   ```
+   Confirm that **`.env`**, **`db.sqlite3`**, **`.venv/`**, **`backups/`**, **`logs/`**, and **`staticfiles/`** do **not** appear in the list (they are excluded by `.gitignore`).
+
+2. **Run tests one last time before pushing**
+   ```powershell
+   .venv\Scripts\python.exe manage.py test -v 2
+   ```
+
+3. **Create a new GitHub repository** at [github.com/new](https://github.com/new) (leave it empty—do not initialize with README/license).
+
+4. **Commit and push from PowerShell**:
+   ```powershell
+   git add .
+   git commit -m "Initial Milk Hisab PWA ready for deployment"
+   git remote add origin https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
+   git push -u origin main
+   ```
+
+---
+
+## Step 2: Set Up Free Neon PostgreSQL (Required for Cloud PaaS)
+
+1. Sign up free at [neon.tech](https://neon.tech/) and create a project (e.g. `milk-hisab`).
+2. From the Neon **Connection Details** panel, copy **both** PostgreSQL URLs (both include `?sslmode=require`):
+   - **Pooled connection** (host contains `-pooler`) -> use as `DATABASE_URL` for normal web requests.
+   - **Direct connection** (host does **not** contain `-pooler`) -> use as `DIRECT_DATABASE_URL` for Django migrations.
+
+---
+
+## Step 3: Choose a Free 24/7 Hosting Path
 
 ---
 
@@ -80,10 +117,13 @@ Free container PaaS platforms have **ephemeral local disks** (local SQLite files
 5. *(Optional 24/7 Keep-Alive)*: Hugging Face Spaces only sleeps after 48 hours of zero traffic. Add your Space health URL (`https://<your-space>.hf.space/api/health/`) as a GitHub repo secret `APP_HEALTH_URL` to activate [`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) (or use free [UptimeRobot](https://uptimerobot.com/)).
 
 ### B. Render Free Web Service (1-Click Blueprint via `render.yaml`)
-1. Push this repo to GitHub.
-2. In [render.com](https://render.com/), choose **New → Blueprint** and select your repo (uses [`render.yaml`](render.yaml)).
-3. Paste your free **Neon** `DATABASE_URL` when prompted.
-4. Note: Render's Free Web Service spins down after ~15 minutes of inactivity and wakes up on the next request (~30s cold start). For continuous uptime, set up a free 5-minute monitor on [UptimeRobot](https://uptimerobot.com/) or [cron-job.org](https://cron-job.org/) pointing to `https://<your-app>.onrender.com/api/health/`.
+1. Push this repo to GitHub (Step 1 above).
+2. In [render.com](https://render.com/), choose **New → Blueprint**, connect GitHub, and select your repository (uses [`render.yaml`](render.yaml)).
+3. When prompted for secret environment variables, paste from Neon (Step 2):
+   - `DATABASE_URL` = Neon **pooled** connection string (`-pooler`, `?sslmode=require`)
+   - `DATABASE_URL_UNPOOLED` = Neon **direct** connection string (no `-pooler`, `?sslmode=require`)
+4. Every future `git push origin main` will automatically rebuild and deploy.
+5. Note: Render's Free Web Service spins down after ~15 minutes of inactivity and wakes up on the next request (~30s cold start). For continuous 24h uptime, set up a free 5-minute monitor on [UptimeRobot](https://uptimerobot.com/) or [cron-job.org](https://cron-job.org/) pointing to `https://<your-app>.onrender.com/api/health/`.
 
 ---
 
@@ -92,5 +132,22 @@ Free container PaaS platforms have **ephemeral local disks** (local SQLite files
 If you prefer not to use Docker or add a card:
 1. Create a free Beginner account at [pythonanywhere.com](https://www.pythonanywhere.com/) (`yourusername.pythonanywhere.com`, HTTPS included, persistent SQLite disk).
 2. Upload/clone the repo, create a virtualenv, install `requirements.txt`, run `python manage.py migrate` and `collectstatic`.
-3. Point the WSGI configuration file to `milk_hisab.wsgi.application` and set env vars (`DJANGO_DEBUG=False`, `DJANGO_SECRET_KEY=...`, `DJANGO_ALLOWED_HOSTS=yourusername.pythonanywhere.com`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://yourusername.pythonanywhere.com`).
+3. Point the WSGI configuration file to `milk_hisab.wsgi.application` and set env vars (`DJANGO_DEBUG=False`, `DJANGO_SECRET_KEY=...`, `DJANGO_ALLOWED_HOSTS=yourusername.pythonanywhere.com`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://yourusername.pythonanywhere.com`, `DJANGO_ALLOW_SQLITE=True`).
 4. Note: Free PythonAnywhere accounts require clicking **"Run until 3 months from today"** in the Web tab once every 90 days.
+
+---
+
+## Step 4: Post-Deployment Verification Checklist
+
+1. Open `https://<your-live-domain>/api/health/` — verify it returns `{"status": "ok", "authenticated": false}`.
+2. Open `https://<your-live-domain>/accounts/register/` — create your account and log in.
+3. Add a milk entry, toggle **Offline** in browser DevTools, add another entry, reconnect, and verify **Auto-Sync** turns green (`Synced`).
+4. Test **Excel** and **PDF** download buttons and **Send WhatsApp Hisab**.
+5. Click **Install App** (or browser address-bar install icon) to install the PWA on mobile/desktop.
+6. Whenever you update code locally, push changes with:
+   ```powershell
+   git add .
+   git commit -m "Describe your update"
+   git push origin main
+   ```
+   *(On Oracle Cloud VM, SSH in and run `git pull && docker compose -f docker-compose.prod.yml up --build -d`.)*

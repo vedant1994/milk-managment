@@ -13,11 +13,15 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from pathlib import Path
 import sys
+from urllib.parse import urlparse, parse_qsl
 
-import dj_database_url
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / '.env.local')
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -76,6 +80,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'tracker.context_processors.i18n_context',
             ],
         },
     },
@@ -87,11 +92,15 @@ WSGI_APPLICATION = 'milk_hisab.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-# Database: PostgreSQL (Neon pooled for requests, Neon direct for migrations)
+# Database: PostgreSQL via urlparse (Neon pooled for requests, Neon unpooled for migrations)
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
-DIRECT_DATABASE_URL = os.environ.get('DIRECT_DATABASE_URL', '').strip()
+DATABASE_URL = (os.getenv('DATABASE_URL') or '').strip()
+DIRECT_DATABASE_URL = (
+    os.getenv('DATABASE_URL_UNPOOLED')
+    or os.getenv('DIRECT_DATABASE_URL')
+    or ''
+).strip()
 _is_migration_cmd = len(sys.argv) > 1 and sys.argv[1] in (
     'migrate', 'makemigrations', 'showmigrations', 'sqlmigrate', 'dbshell',
 )
@@ -101,18 +110,23 @@ _active_db_url = DIRECT_DATABASE_URL if (_is_migration_cmd and DIRECT_DATABASE_U
 
 if _active_db_url and not _is_test_cmd:
     _is_pooled = ('-pooler' in _active_db_url) or (not _is_migration_cmd and bool(DIRECT_DATABASE_URL))
-    _db_cfg = dj_database_url.parse(
-        _active_db_url,
-        conn_max_age=0 if _is_pooled else 600,
-        conn_health_checks=True,
-        ssl_require=True,
-    )
-    if 'postgresql' in _db_cfg.get('ENGINE', ''):
-        _db_cfg.setdefault('OPTIONS', {})
-        _db_cfg['OPTIONS']['sslmode'] = 'require'
-        if _is_pooled:
-            _db_cfg['DISABLE_SERVER_SIDE_CURSORS'] = True
-    DATABASES = {'default': _db_cfg}
+    tmpPostgres = urlparse(_active_db_url)
+    _pg_options = dict(parse_qsl(tmpPostgres.query))
+    _pg_options.setdefault('sslmode', 'require')
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': tmpPostgres.path.lstrip('/'),
+            'USER': tmpPostgres.username,
+            'PASSWORD': tmpPostgres.password,
+            'HOST': tmpPostgres.hostname,
+            'PORT': tmpPostgres.port or 5432,
+            'OPTIONS': _pg_options,
+            'CONN_MAX_AGE': 0 if _is_pooled else 600,
+            'CONN_HEALTH_CHECKS': True,
+            'DISABLE_SERVER_SIDE_CURSORS': _is_pooled,
+        }
+    }
 else:
     if not DEBUG and not _is_test_cmd and os.environ.get('DJANGO_ALLOW_SQLITE', 'False').lower() not in ('1', 'true', 'yes'):
         raise RuntimeError(

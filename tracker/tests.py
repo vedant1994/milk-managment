@@ -310,6 +310,10 @@ class ExportAndPwaTests(TestCase):
         offline_resp = self.client.get(reverse('offline'))
         self.assertEqual(offline_resp.status_code, 200)
 
+        health_resp = self.client.get(reverse('api_health'), {'db': '1'})
+        self.assertEqual(health_resp.status_code, 200)
+        self.assertTrue(health_resp.json()['db_ok'])
+
 
 class SecurityAuditTests(TestCase):
     def setUp(self):
@@ -468,3 +472,45 @@ class SecurityAuditTests(TestCase):
                 row = bconn.execute('SELECT val FROM test_t').fetchone()
                 bconn.close()
                 self.assertEqual(row[0], 'milk_ok')
+
+
+class LanguageAndResponsiveTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='languser',
+            email='lang@example.com',
+            password='Password123!',
+        )
+
+    def test_switch_language_gujarati_hindi_english_and_open_redirect_protection(self):
+        # Switch to Gujarati
+        resp_gu = self.client.post(reverse('set_language'), {
+            'lang': 'gu',
+            'next': reverse('login'),
+        })
+        self.assertRedirects(resp_gu, reverse('login'))
+        self.assertEqual(resp_gu.cookies['milk_hisab_lang'].value, 'gu')
+        login_gu = self.client.get(reverse('login'))
+        self.assertContains(login_gu, 'દૂધ હિસાબ')
+        self.assertContains(login_gu, 'lang="gu"')
+
+        # Switch to Hindi while logged in and check dashboard mobile + desktop markup
+        self.client.force_login(self.user)
+        resp_hi = self.client.post(reverse('set_language'), {
+            'lang': 'hi',
+            'next': reverse('dashboard'),
+        })
+        self.assertRedirects(resp_hi, reverse('dashboard'))
+        dash_hi = self.client.get(reverse('dashboard'))
+        self.assertContains(dash_hi, 'दूध हिसाब')
+        self.assertContains(dash_hi, 'entriesMobileList')
+        self.assertContains(dash_hi, 'mobile-action-bar')
+
+        # Open redirect URL is rejected cleanly and invalid lang falls back to English
+        resp_evil = self.client.post(reverse('set_language'), {
+            'lang': 'xx',
+            'next': 'https://evil.example/steal',
+        })
+        self.assertEqual(resp_evil.status_code, 302)
+        self.assertEqual(resp_evil['Location'], '/')
+        self.assertEqual(resp_evil.cookies['milk_hisab_lang'].value, 'en')

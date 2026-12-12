@@ -1,11 +1,21 @@
+html, body {
+  overflow-x: clip;
+}
+
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Noto Sans Gujarati", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.navbar {
+  padding-top: calc(0.5rem + env(safe-area-inset-top));
 }
 
 .brand-badge {
   width: 32px;
   height: 32px;
   font-size: 1.05rem;
+  flex-shrink: 0;
 }
 
 .icon-circle {
@@ -25,13 +35,20 @@ body {
   transform: translateY(-2px);
 }
 
+.kpi-value {
+  font-size: clamp(1.15rem, 2.6vw, 1.65rem);
+  line-height: 1.2;
+  word-break: break-word;
+}
+
 .kpi-icon {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
 
 .sync-dot {
@@ -39,11 +56,12 @@ body {
   height: 9px;
   border-radius: 50%;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .btn-xs {
-  padding: 0.15rem 0.45rem;
-  font-size: 0.75rem;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.78rem;
   border-radius: 0.375rem;
 }
 
@@ -51,10 +69,11 @@ body {
   min-height: 84px;
   overflow-x: auto;
   padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .spending-bar-col {
-  min-width: 24px;
+  min-width: 26px;
   flex: 1 1 0;
   display: flex;
   flex-direction: column;
@@ -91,9 +110,64 @@ body {
   user-select: none;
 }
 
-@media (max-width: 576px) {
-  .table td, .table th {
-    font-size: 0.84rem;
-    padding: 0.55rem 0.45rem;
+.ledger-mobile-card {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.85rem 1rem;
+}
+
+.ledger-mobile-card:last-child {
+  border-bottom: 0;
+}
+
+.mobile-action-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1030;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid #e2e8f0;
+  padding: 0.6rem 0.9rem calc(0.6rem + env(safe-area-inset-bottom));
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+}
+
+@media (max-width: 767.98px) {
+  .has-mobile-bar {
+    padding-bottom: 5.5rem !important;
+  }
+
+  /* Prevent iOS Safari zoom on input focus and ensure comfortable 44px tap targets */
+  input.form-control,
+  select.form-select,
+  textarea.form-control {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .btn:not(.btn-xs):not(.btn-sm) {
+    min-height: 44px;
+  }
+
+  .btn-sm {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .toast-container {
+    bottom: 4.5rem !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .navbar-brand span:last-child {
+    font-size: 0.98rem;
+  }
+
+  #syncStatusBtn {
+    padding-left: 0.55rem !important;
+    padding-right: 0.55rem !important;
   }
 }

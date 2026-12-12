@@ -22,9 +22,9 @@ services:
       - key: DJANGO_TIME_ZONE
         value: "Asia/Kolkata"
       # Set Neon PostgreSQL connection strings in Render dashboard (keep secret!):
-      # DATABASE_URL = Neon pooled connection string (?sslmode=require)
-      # DIRECT_DATABASE_URL = Neon direct connection string (?sslmode=require)
+      # DATABASE_URL = Neon pooled connection string (-pooler, ?sslmode=require)
+      # DATABASE_URL_UNPOOLED = Neon direct connection string (no -pooler, ?sslmode=require)
       - key: DATABASE_URL
         sync: false
-      - key: DIRECT_DATABASE_URL
+      - key: DATABASE_URL_UNPOOLED
         sync: false

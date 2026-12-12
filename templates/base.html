@@ -1,15 +1,15 @@
 {% load static %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d6efd">
   <meta name="description" content="Milk Hisab — Daily milk usage & spending tracker with offline sync, WhatsApp hisab sharing, Excel & PDF export.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Milk Hisab">
-  <title>{% block title %}Milk Hisab{% endblock %}</title>
+  <meta name="apple-mobile-web-app-title" content="{{ t.app_name }}">
+  <title>{% block title %}{{ t.app_name }}{% endblock %}</title>
 
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'icons/milk-hisab.svg' %}">
@@ -19,63 +19,90 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-light d-flex flex-column min-vh-100">
+<body class="bg-light d-flex flex-column min-vh-100" data-lang="{{ lang }}">
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top">
     <div class="container">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{% url 'dashboard' %}">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2 me-2" href="{% url 'dashboard' %}">
         <span class="brand-badge bg-white text-primary rounded-3 d-inline-flex align-items-center justify-content-center">
           <i class="bi bi-droplet-fill"></i>
         </span>
-        <span>Milk Hisab</span>
+        <span>{{ t.app_name }}</span>
       </a>
 
-      <div class="d-flex align-items-center gap-2 order-lg-2">
+      <div class="d-flex align-items-center gap-1 gap-sm-2 order-lg-2 ms-auto">
+        <!-- Language Selector (English / Gujarati / Hindi) -->
+        <div class="dropdown">
+          <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center gap-1 rounded-pill px-2 px-sm-3" type="button" id="langDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false" title="{{ t.language_label }}">
+            <i class="bi bi-translate"></i>
+            <span class="small fw-semibold">
+              {% for code, label, short in supported_languages %}
+                {% if code == lang %}{{ short }}{% endif %}
+              {% endfor %}
+            </span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="langDropdownBtn">
+            {% for code, label, short in supported_languages %}
+              <li>
+                <form method="post" action="{% url 'set_language' %}" class="m-0 lang-switch-form" data-lang-code="{{ code }}">
+                  {% csrf_token %}
+                  <input type="hidden" name="lang" value="{{ code }}">
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button type="submit" class="dropdown-item d-flex justify-content-between align-items-center {% if code == lang %}active fw-semibold{% endif %}">
+                    <span>{{ label }}</span>
+                    {% if code == lang %}<i class="bi bi-check2 ms-2"></i>{% endif %}
+                  </button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+
         {% if user.is_authenticated %}
-          <button type="button" id="syncStatusBtn" class="btn btn-sm btn-light text-dark d-flex align-items-center gap-1 rounded-pill px-3" title="Click to sync now">
+          <button type="button" id="syncStatusBtn" class="btn btn-sm btn-light text-dark d-flex align-items-center gap-1 rounded-pill px-2 px-sm-3" title="Click to sync now">
             <span id="syncDot" class="sync-dot bg-success"></span>
-            <span id="syncStatusText" class="small fw-semibold">Online</span>
+            <span id="syncStatusText" class="small fw-semibold">{{ t.status_online }}</span>
           </button>
         {% endif %}
 
         <button type="button" id="installPwaBtn" class="btn btn-sm btn-warning fw-semibold rounded-pill d-none">
-          <i class="bi bi-download me-1"></i>Install App
+          <i class="bi bi-download me-1"></i><span class="d-none d-sm-inline">{{ t.install_app }}</span>
         </button>
 
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+        <button class="navbar-toggler ms-1" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
           <span class="navbar-toggler-icon"></span>
         </button>
       </div>
 
       <div class="collapse navbar-collapse order-lg-1" id="mainNavbar">
         {% if user.is_authenticated %}
-          <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 mt-2 mt-lg-0">
             <li class="nav-item">
               <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active fw-semibold{% endif %}" href="{% url 'dashboard' %}">
-                <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                <i class="bi bi-speedometer2 me-1"></i>{{ t.nav_dashboard }}
               </a>
             </li>
             <li class="nav-item">
               <a class="nav-link {% if request.resolver_match.url_name == 'settings' %}active fw-semibold{% endif %}" href="{% url 'settings' %}">
-                <i class="bi bi-sliders me-1"></i>Preferences
+                <i class="bi bi-sliders me-1"></i>{{ t.nav_preferences }}
               </a>
             </li>
           </ul>
-          <div class="d-flex align-items-center gap-3 text-white mt-2 mt-lg-0">
+          <div class="d-flex align-items-center justify-content-between justify-content-lg-end gap-3 text-white mt-2 mt-lg-0 pb-2 pb-lg-0 border-top border-light border-opacity-25 border-lg-0 pt-2 pt-lg-0">
             <span class="small opacity-90"><i class="bi bi-person-circle me-1"></i>{{ user.first_name|default:user.username }}</span>
             <form method="post" action="{% url 'logout' %}" id="logoutForm" class="m-0">
               {% csrf_token %}
               <button type="submit" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-box-arrow-right me-1"></i>Logout
+                <i class="bi bi-box-arrow-right me-1"></i>{{ t.nav_logout }}
               </button>
             </form>
           </div>
         {% else %}
-          <ul class="navbar-nav ms-auto">
+          <ul class="navbar-nav ms-auto mt-2 mt-lg-0">
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'login' %}">Login</a>
+              <a class="nav-link" href="{% url 'login' %}">{{ t.nav_login }}</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'register' %}">Register</a>
+              <a class="nav-link" href="{% url 'register' %}">{{ t.nav_register }}</a>
             </li>
           </ul>
         {% endif %}
@@ -86,15 +113,15 @@
   <!-- Offline banner -->
   <div id="offlineBanner" class="bg-warning-subtle border-bottom border-warning text-dark py-2 px-3 small d-none">
     <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <span><i class="bi bi-wifi-off me-1"></i><strong>You are offline.</strong> Entries you add or edit are saved locally and will auto-sync when back online.</span>
-      <span id="offlinePendingLabel" class="badge text-bg-warning">0 pending</span>
+      <span><i class="bi bi-wifi-off me-1"></i>{{ t.offline_banner }}</span>
+      <span id="offlinePendingLabel" class="badge text-bg-warning">0 {{ t.pending_suffix }}</span>
     </div>
   </div>
 
   <!-- Toast container -->
   <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
 
-  <main class="container py-4 flex-grow-1">
+  <main class="container py-3 py-md-4 flex-grow-1 {% block main_classes %}{% endblock %}">
     {% if messages %}
       {% for message in messages %}
         <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
@@ -109,15 +136,43 @@
 
   <footer class="bg-white border-top py-3 mt-auto">
     <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2 small text-muted">
-      <span><i class="bi bi-droplet text-primary me-1"></i>Milk Hisab &bull; Daily Milk &amp; Expense Ledger</span>
-      <span id="pwaFooterHint" class="d-none d-sm-inline">Offline-ready PWA &bull; Auto-sync enabled</span>
+      <span><i class="bi bi-droplet text-primary me-1"></i>{{ t.footer_tagline }}</span>
+      <span id="pwaFooterHint" class="d-none d-sm-inline">{{ t.footer_pwa }}</span>
     </div>
   </footer>
+
+  {{ all_translations|json_script:"milkI18nData" }}
+  <script>
+    (function () {
+      try {
+        const el = document.getElementById('milkI18nData');
+        window.MILK_I18N_ALL = el ? JSON.parse(el.textContent) : {};
+      } catch (_) {
+        window.MILK_I18N_ALL = {};
+      }
+      window.MILK_LANG = document.body.dataset.lang || 'en';
+      window.t = function (key) {
+        const dict = (window.MILK_I18N_ALL && window.MILK_I18N_ALL[window.MILK_LANG]) || (window.MILK_I18N_ALL && window.MILK_I18N_ALL.en) || {};
+        return dict[key] || key;
+      };
+    })();
+  </script>
 
   <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
   <script src="{% static 'js/db.js' %}"></script>
   <script src="{% static 'js/sync.js' %}"></script>
   <script>
+    // Save selected language locally for offline reload support
+    document.querySelectorAll('.lang-switch-form').forEach((form) => {
+      form.addEventListener('submit', () => {
+        const code = form.dataset.langCode || 'en';
+        try {
+          localStorage.setItem('milk_hisab_lang', code);
+          document.cookie = `milk_hisab_lang=${code}; path=/; max-age=31536000; SameSite=Lax`;
+        } catch (_) {}
+      });
+    });
+
     // Register Service Worker at root scope
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -135,7 +190,7 @@
         try {
           if (window.MilkDB) {
             const pending = await window.MilkDB.getPendingOps();
-            if (pending.length > 0 && !confirm(`You have ${pending.length} unsynced offline change(s). Logging out will clear local offline data. Continue?`)) {
+            if (pending.length > 0 && !confirm(window.t('confirm_logout_unsynced'))) {
               return;
             }
             await window.MilkDB.clearAll();
@@ -143,9 +198,7 @@
           if ('caches' in window) {
             await caches.delete('milk-hisab-pages-v1');
           }
-        } catch (_) {
-          // Proceed with server logout even if local cache cleanup fails
-        }
+        } catch (_) {}
         logoutForm.dataset.cleaned = '1';
         logoutForm.submit();
       });

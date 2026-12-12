@@ -3,12 +3,18 @@
 .env.*
 !.env.example
 
-# Python / virtualenv
+# Python / virtualenv / caches
 .venv/
 venv/
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
+.coverage
+
+# Node / Neon local link
+node_modules/
+.neon
 
 # Local databases, backups, logs & collected static
 db.sqlite3
@@ -19,6 +25,8 @@ backups/
 logs/
 staticfiles/
 *.log
+*.bak
+*.tmp
 
 # OS / IDE
 .DS_Store

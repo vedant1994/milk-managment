@@ -1,9 +1,10 @@
 #!/bin/sh
 set -e
 
-if [ -n "$DIRECT_DATABASE_URL" ]; then
-    echo "Applying database migrations using DIRECT_DATABASE_URL..."
-    DATABASE_URL="$DIRECT_DATABASE_URL" python manage.py migrate --noinput
+MIGRATION_DB_URL="${DATABASE_URL_UNPOOLED:-$DIRECT_DATABASE_URL}"
+if [ -n "$MIGRATION_DB_URL" ]; then
+    echo "Applying database migrations using unpooled Neon connection..."
+    DATABASE_URL="$MIGRATION_DB_URL" python manage.py migrate --noinput
 else
     echo "Applying database migrations..."
     python manage.py migrate --noinput

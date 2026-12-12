@@ -1,17 +1,17 @@
 {% extends 'base.html' %}
-{% block title %}Login | Milk Hisab{% endblock %}
+{% block title %}{{ t.nav_login }} | {{ t.app_name }}{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center py-4">
-  <div class="col-md-6 col-lg-5">
+<div class="row justify-content-center py-3 py-md-4">
+  <div class="col-12 col-sm-10 col-md-7 col-lg-5">
     <div class="card border-0 shadow-sm rounded-4">
-      <div class="card-body p-4 p-md-5">
+      <div class="card-body p-3 p-sm-4 p-md-5">
         <div class="text-center mb-4">
           <div class="icon-circle bg-primary-subtle text-primary mx-auto mb-3">
             <i class="bi bi-droplet-fill fs-3"></i>
           </div>
-          <h1 class="h4 fw-bold mb-1">Welcome Back</h1>
-          <p class="text-muted small mb-0">Sign in to track your daily milk &amp; expenses</p>
+          <h1 class="h4 fw-bold mb-1">{{ t.login_welcome }}</h1>
+          <p class="text-muted small mb-0">{{ t.login_subtitle }}</p>
         </div>
 
         {% if form.non_field_errors %}
@@ -20,33 +20,33 @@
           </div>
         {% elif form.errors %}
           <div class="alert alert-danger small">
-            Invalid username or password. Please try again.
+            {{ t.login_invalid }}
           </div>
         {% endif %}
 
         <form method="post" novalidate>
           {% csrf_token %}
           <div class="mb-3">
-            <label for="id_username" class="form-label fw-semibold">Username</label>
+            <label for="id_username" class="form-label fw-semibold">{{ t.login_username }}</label>
             <input type="text" name="username" id="id_username" class="form-control form-control-lg" autofocus required value="{{ form.username.value|default:'' }}">
           </div>
           <div class="mb-3">
             <div class="d-flex justify-content-between align-items-center mb-1">
-              <label for="id_password" class="form-label fw-semibold mb-0">Password</label>
-              <a href="{% url 'password_reset' %}" class="small text-decoration-none">Forgot password?</a>
+              <label for="id_password" class="form-label fw-semibold mb-0">{{ t.login_password }}</label>
+              <a href="{% url 'password_reset' %}" class="small text-decoration-none">{{ t.login_forgot }}</a>
             </div>
             <input type="password" name="password" id="id_password" class="form-control form-control-lg" required>
           </div>
           <input type="hidden" name="next" value="{{ next }}">
           <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold mt-2">
-            <i class="bi bi-box-arrow-in-right me-1"></i>Login
+            <i class="bi bi-box-arrow-in-right me-1"></i>{{ t.login_btn }}
           </button>
         </form>
 
         <hr class="my-4">
         <p class="text-center small text-muted mb-0">
-          Don't have an account?
-          <a href="{% url 'register' %}" class="fw-semibold text-decoration-none">Register free</a>
+          {{ t.login_no_account }}
+          <a href="{% url 'register' %}" class="fw-semibold text-decoration-none">{{ t.login_register_link }}</a>
         </p>
       </div>
     </div>

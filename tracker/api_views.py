@@ -4,7 +4,7 @@ from functools import wraps
 import json
 import uuid
 
-from django.db import transaction
+from django.db import connection, transaction
 from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -226,5 +226,15 @@ def api_sync(request):
 
 @require_GET
 def api_health(request):
-    """Lightweight connectivity probe for offline/online detection."""
-    return JsonResponse({'status': 'ok', 'authenticated': request.user.is_authenticated})
+    """Lightweight connectivity probe; pass ?db=1 to verify live database connection."""
+    payload = {'status': 'ok', 'authenticated': request.user.is_authenticated}
+    if request.GET.get('db') == '1':
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT 1')
+                cursor.fetchone()
+            payload['db_ok'] = True
+            payload['database_engine'] = connection.vendor
+        except Exception:
+            return JsonResponse({'status': 'error', 'db_ok': False}, status=503)
+    return JsonResponse(payload)

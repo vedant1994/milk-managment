@@ -5,6 +5,7 @@ from . import api_views, export_views, views
 urlpatterns = [
     path('', views.dashboard, name='dashboard'),
     path('settings/', views.settings_view, name='settings'),
+    path('set-language/', views.set_language_view, name='set_language'),
     path('offline/', views.offline_view, name='offline'),
     path('accounts/register/', views.register_view, name='register'),
     path('accounts/revoke-sessions/', views.revoke_other_sessions_view, name='revoke_other_sessions'),

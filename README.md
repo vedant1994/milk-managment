@@ -27,6 +27,22 @@ copy .env.example .env
 ```
 
 ## Database & Production Deployment
-- Configure `DATABASE_URL` (Neon pooled URL, `sslmode=require`) for app requests and `DIRECT_DATABASE_URL` (Neon direct URL, `sslmode=require`) for migrations.
+- Configure `DATABASE_URL` (Neon pooled URL, `sslmode=require`) for app requests and `DATABASE_URL_UNPOOLED` (Neon direct URL, `sslmode=require`) for migrations.
 - Never commit `.env` or credentials (already excluded in `.gitignore`).
-- See [DEPLOY.md](DEPLOY.md) for free 24/7 deployment instructions (Oracle Cloud Always Free + Docker + Caddy HTTPS, Hugging Face Spaces, Render, or PythonAnywhere).
+- See [DEPLOY.md](DEPLOY.md) for free 24/7 deployment instructions (Render + Neon, Hugging Face Spaces, Oracle Cloud Always Free + Docker + Caddy HTTPS, or PythonAnywhere).
+
+## Project Structure
+```text
+milk-hisab/
+├── milk_hisab/          # Django settings, URLs, WSGI/ASGI
+├── tracker/             # Models, views, API sync, exports, i18n, security, tests
+├── templates/           # Responsive Bootstrap 5 + PWA HTML templates (EN/GU/HI)
+├── static/              # Local Bootstrap vendor assets, CSS, SVG icon, IndexedDB/sync JS
+├── scripts/             # Cross-platform build/start helper (npm run build / start)
+├── Dockerfile           # Production container (Gunicorn + WhiteNoise)
+├── docker-compose.yml   # Local Docker Compose
+├── docker-compose.prod.yml / Caddyfile  # Production HTTPS VPS deployment
+├── render.yaml          # Render Blueprint for free Docker + Neon deployment
+├── neon.ts              # Neon branch & service configuration
+└── requirements.txt     # Python dependencies
+```
