@@ -37,11 +37,34 @@ SECRET_KEY = os.environ.get(
 if not SECRET_KEY:
     raise RuntimeError('DJANGO_SECRET_KEY environment variable must be set when DEBUG is False.')
 
-_default_hosts = 'localhost,127.0.0.1,*' if DEBUG else 'localhost,127.0.0.1'
-ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', _default_hosts).split(',') if h.strip()]
+ALLOWED_HOSTS = [
+    "dudhehisab.space",
+    "www.dudhehisab.space",
+    "milk-managment.onrender.com",
+]
+for _extra_host in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1' if DEBUG else '').split(','):
+    _extra_host = _extra_host.strip()
+    if _extra_host and _extra_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_extra_host)
 
-_csrf_origins = os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '')
-CSRF_TRUSTED_ORIGINS = [o.strip() for o in _csrf_origins.split(',') if o.strip()]
+CSRF_TRUSTED_ORIGINS = [
+    "https://dudhehisab.space",
+    "https://www.dudhehisab.space",
+    "https://milk-managment.onrender.com",
+]
+for _extra_origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(','):
+    _extra_origin = _extra_origin.strip()
+    if _extra_origin and _extra_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_extra_origin)
+
+# Automatically trust Render's assigned hostname when deployed on Render
+_render_host = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if _render_host:
+    if _render_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_render_host)
+    _render_origin = f'https://{_render_host}'
+    if _render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_render_origin)
 
 
 # Application definition
@@ -230,10 +253,12 @@ SESSION_COOKIE_AGE = int(os.environ.get('DJANGO_SESSION_AGE', 60 * 60 * 24 * 7))
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 SECURE_REFERRER_POLICY = 'same-origin'
+SECURE_PROXY_SSL_HEADER = (
+    "HTTP_X_FORWARDED_PROTO",
+    "https",
+)
 
 if not DEBUG:
-    if os.environ.get('DJANGO_TRUST_PROXY_SSL', 'True').lower() in ('1', 'true', 'yes'):
-        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SECURE_SSL_REDIRECT', 'True').lower() in ('1', 'true', 'yes')
     _secure_cookies = os.environ.get('DJANGO_SECURE_COOKIES', 'True').lower() in ('1', 'true', 'yes')
     SESSION_COOKIE_SECURE = _secure_cookies

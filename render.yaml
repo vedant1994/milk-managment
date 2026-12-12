@@ -10,9 +10,9 @@ services:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_ALLOWED_HOSTS
-        value: ".onrender.com"
+        value: "dudhehisab.space,www.dudhehisab.space,milk-managment.onrender.com"
       - key: DJANGO_CSRF_TRUSTED_ORIGINS
-        value: "https://*.onrender.com"
+        value: "https://dudhehisab.space,https://www.dudhehisab.space,https://milk-managment.onrender.com"
       - key: DJANGO_SECURE_SSL_REDIRECT
         value: "False"
       - key: DJANGO_SECURE_COOKIES
