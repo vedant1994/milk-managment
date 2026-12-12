@@ -119,18 +119,26 @@ WSGI_APPLICATION = 'milk_hisab.wsgi.application'
 # Database: PostgreSQL in production (ENVIRONMENT=production), SQLite in local development
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+_environment = (os.getenv("ENVIRONMENT") or "").strip().lower()
 _is_migration_cmd = len(sys.argv) > 1 and sys.argv[1] in (
     'migrate', 'makemigrations', 'showmigrations', 'sqlmigrate', 'dbshell',
 )
 _is_test_cmd = len(sys.argv) > 1 and sys.argv[1] == 'test'
 
-if os.getenv("ENVIRONMENT") == "production" and not _is_test_cmd:
-    _db_url = (
-        (os.getenv("DATABASE_URL_UNPOOLED") or os.getenv("DIRECT_DATABASE_URL"))
-        if _is_migration_cmd
-        else os.getenv("DATABASE_URL")
-    )
-    if os.getenv("DB_HOST"):
+_db_url = (
+    (os.getenv("DATABASE_URL_UNPOOLED") or os.getenv("DIRECT_DATABASE_URL"))
+    if _is_migration_cmd
+    else os.getenv("DATABASE_URL")
+)
+_db_url = (_db_url or "").strip()
+_has_pg_env = bool((os.getenv("DB_HOST") or "").strip() or _db_url)
+_use_postgres = not _is_test_cmd and (
+    _environment == "production"
+    or (_environment != "development" and (_has_pg_env or not DEBUG))
+)
+
+if _use_postgres:
+    if (os.getenv("DB_HOST") or "").strip():
         DATABASES = {
             "default": {
                 "ENGINE": "django.db.backends.postgresql",
@@ -168,9 +176,19 @@ if os.getenv("ENVIRONMENT") == "production" and not _is_test_cmd:
                 "DISABLE_SERVER_SIDE_CURSORS": _is_pooled,
             }
         }
+    elif os.environ.get("DJANGO_ALLOW_SQLITE", "False").lower() in ("1", "true", "yes"):
+        DB_PATH = Path(os.environ.get("DJANGO_DB_PATH", str(BASE_DIR / "db.sqlite3")))
+        DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        DATABASES = {
+            "default": {
+                "ENGINE": "django.db.backends.sqlite3",
+                "NAME": DB_PATH,
+            }
+        }
     else:
         raise RuntimeError(
-            "ENVIRONMENT=production requires DB_NAME/DB_USER/DB_PASSWORD/DB_HOST or DATABASE_URL."
+            "Production requires DB_NAME/DB_USER/DB_PASSWORD/DB_HOST or DATABASE_URL "
+            "(or set ENVIRONMENT=development for local SQLite)."
         )
 else:
     DB_PATH = Path(os.environ.get("DJANGO_DB_PATH", str(BASE_DIR / "db.sqlite3")))
