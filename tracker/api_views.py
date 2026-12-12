@@ -4,6 +4,7 @@ from functools import wraps
 import json
 import uuid
 
+from django.core.paginator import Paginator
 from django.db import connection, transaction
 from django.http import JsonResponse
 from django.utils import timezone
@@ -12,7 +13,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .models import MilkEntry, MilkSession, MilkType
 from .security import get_client_ip, rate_limit, security_logger
-from .services import get_filtered_entries, get_user_settings
+from .services import build_entries_queryset, compute_queryset_summary, get_user_settings
 
 
 def api_login_required(view_func):
@@ -120,16 +121,38 @@ def _parse_client_timestamp(raw_ts):
 @api_login_required
 @rate_limit('api_entries', limit=60, window=60)
 def api_entries(request):
-    """Return user's entries, settings, and summary for offline caching & SPA rendering."""
+    """Return user's entries (with optional pagination), settings, and SQL-aggregated summary."""
     month_param = request.GET.get('month', 'all')
-    entries, summary = get_filtered_entries(request.user, month_str=month_param)
+    qs, label, slug, normalized_month = build_entries_queryset(request.user, month_str=month_param)
+    summary = compute_queryset_summary(qs, label, slug, normalized_month)
     user_settings = get_user_settings(request.user)
+
+    page_param = request.GET.get('page')
+    pagination = None
+    if page_param is not None:
+        try:
+            page_size = min(200, max(1, int(request.GET.get('page_size', 30))))
+        except ValueError:
+            page_size = 30
+        paginator = Paginator(qs, page_size)
+        page_obj = paginator.get_page(page_param)
+        entries = list(page_obj.object_list)
+        pagination = {
+            'page': page_obj.number,
+            'page_size': page_size,
+            'num_pages': paginator.num_pages,
+            'total_count': paginator.count,
+            'has_next': page_obj.has_next(),
+            'has_previous': page_obj.has_previous(),
+        }
+    else:
+        entries = list(qs)
 
     summary_json = {
         k: (float(v) if isinstance(v, Decimal) else v)
         for k, v in summary.items()
     }
-    return JsonResponse({
+    payload = {
         'user': {
             'username': request.user.username,
             'display_name': request.user.first_name or request.user.username,
@@ -138,7 +161,10 @@ def api_entries(request):
         'entries': [e.to_dict() for e in entries],
         'summary': summary_json,
         'server_time': timezone.now().isoformat(),
-    })
+    }
+    if pagination is not None:
+        payload['pagination'] = pagination
+    return JsonResponse(payload)
 
 
 @require_POST

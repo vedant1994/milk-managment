@@ -514,3 +514,46 @@ class LanguageAndResponsiveTests(TestCase):
         self.assertEqual(resp_evil.status_code, 302)
         self.assertEqual(resp_evil['Location'], '/')
         self.assertEqual(resp_evil.cookies['milk_hisab_lang'].value, 'en')
+
+
+class QueryOptimizationTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='optuser', email='opt@example.com', password='Password123!')
+        for day in range(1, 36):
+            MilkEntry.objects.create(
+                user=self.user,
+                date=date(2026, 11, day) if day <= 30 else date(2026, 12, day - 30),
+                session='morning',
+                milk_type='Cow',
+                quantity_liters=Decimal('1.00'),
+                rate_per_liter=Decimal('60.00'),
+                total_amount=Decimal('60.00'),
+                is_paid=(day % 2 == 0),
+            )
+
+    def test_sql_aggregation_summary_and_pagination_and_explain(self):
+        from .services import build_entries_queryset, get_period_summary
+
+        # Dashboard loads summary with a single SQL aggregate() query
+        with self.assertNumQueries(1):
+            summary = get_period_summary(self.user, month_str='2026-11')
+        self.assertEqual(summary['entry_count'], 30)
+        self.assertEqual(summary['total_liters'], Decimal('30.00'))
+        self.assertEqual(summary['total_amount'], Decimal('1800.00'))
+        self.assertEqual(summary['paid_amount'], Decimal('900.00'))
+        self.assertEqual(summary['unpaid_amount'], Decimal('900.00'))
+
+        # Query plan inspection runs cleanly
+        qs, _, _, _ = build_entries_queryset(self.user, month_str='2026-11')
+        plan = qs.explain()
+        self.assertTrue(len(plan) > 0)
+
+        # API pagination returns 30 records per page
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse('api_entries'), {'month': 'all', 'page': '1', 'page_size': '30'})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(len(data['entries']), 30)
+        self.assertEqual(data['pagination']['total_count'], 35)
+        self.assertEqual(data['pagination']['num_pages'], 2)
+        self.assertTrue(data['pagination']['has_next'])

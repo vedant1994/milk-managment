@@ -15,7 +15,7 @@ from .forms import RegisterForm, UserMilkSettingsForm
 from .i18n import VALID_LANG_CODES
 from .models import MilkSession, MilkType
 from .security import get_client_ip, security_logger
-from .services import get_filtered_entries, get_user_settings
+from .services import get_period_summary, get_user_settings
 
 
 @login_required
@@ -24,11 +24,10 @@ def dashboard(request):
     today = timezone.localdate()
     month_param = request.GET.get('month', today.strftime('%Y-%m'))
     user_settings = get_user_settings(request.user)
-    entries, summary = get_filtered_entries(request.user, month_str=month_param)
+    summary = get_period_summary(request.user, month_str=month_param)
 
     context = {
         'user_settings': user_settings,
-        'entries': entries,
         'summary': summary,
         'selected_month': month_param,
         'today_iso': today.isoformat(),
