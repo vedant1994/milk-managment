@@ -6,8 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d6efd">
-  <meta name="description"
-    content="Milk Hisab — Daily milk usage & spending tracker with offline sync, WhatsApp hisab sharing, Excel & PDF export.">
+  <meta name="description" content="Milk Hisab — Daily milk usage & spending tracker with offline sync, WhatsApp hisab sharing, Excel & PDF export.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="{{ t.app_name }}">
@@ -18,10 +17,9 @@
 
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=4">
   {% if show_adsense %}
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6532475472595741"
-    crossorigin="anonymous"></script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6532475472595741" crossorigin="anonymous"></script>
   {% endif %}
   {% block extra_head %}{% endblock %}
 </head>
@@ -29,10 +27,8 @@
 <body class="bg-light d-flex flex-column min-vh-100" data-lang="{{ lang }}">
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top">
     <div class="container">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2 me-2"
-        href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}">
-        <span
-          class="brand-badge bg-white text-primary rounded-3 d-inline-flex align-items-center justify-content-center">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2 me-2" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}">
+        <span class="brand-badge bg-white text-primary rounded-3 d-inline-flex align-items-center justify-content-center">
           <i class="bi bi-droplet-fill"></i>
         </span>
         <span>{{ t.app_name }}</span>
@@ -41,10 +37,7 @@
       <div class="d-flex align-items-center gap-1 gap-sm-2 order-lg-2 ms-auto">
         <!-- Language Selector (English / Gujarati / Hindi) -->
         <div class="dropdown">
-          <button
-            class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center gap-1 rounded-pill px-2 px-sm-3"
-            type="button" id="langDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false"
-            title="{{ t.language_label }}">
+          <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center gap-1 rounded-pill px-2 px-sm-3" type="button" id="langDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false" title="{{ t.language_label }}">
             <i class="bi bi-translate"></i>
             <span class="small fw-semibold">
               {% for code, label, short in supported_languages %}
@@ -55,13 +48,11 @@
           <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="langDropdownBtn">
             {% for code, label, short in supported_languages %}
             <li>
-              <form method="post" action="{% url 'set_language' %}" class="m-0 lang-switch-form"
-                data-lang-code="{{ code }}">
+              <form method="post" action="{% url 'set_language' %}" class="m-0 lang-switch-form" data-lang-code="{{ code }}">
                 {% csrf_token %}
                 <input type="hidden" name="lang" value="{{ code }}">
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button type="submit"
-                  class="dropdown-item d-flex justify-content-between align-items-center {% if code == lang %}active fw-semibold{% endif %}">
+                <button type="submit" class="dropdown-item d-flex justify-content-between align-items-center {% if code == lang %}active fw-semibold{% endif %}">
                   <span>{{ label }}</span>
                   {% if code == lang %}<i class="bi bi-check2 ms-2"></i>{% endif %}
                 </button>
@@ -72,9 +63,7 @@
         </div>
 
         {% if user.is_authenticated %}
-        <button type="button" id="syncStatusBtn"
-          class="btn btn-sm btn-light text-dark d-flex align-items-center gap-1 rounded-pill px-2 px-sm-3"
-          title="Click to sync now">
+        <button type="button" id="syncStatusBtn" class="btn btn-sm btn-light text-dark d-flex align-items-center gap-1 rounded-pill px-2 px-sm-3" title="Click to sync now">
           <span id="syncDot" class="sync-dot bg-success"></span>
           <span id="syncStatusText" class="small fw-semibold">{{ t.status_online }}</span>
         </button>
@@ -84,8 +73,7 @@
           <i class="bi bi-download me-1"></i><span class="d-none d-sm-inline">{{ t.install_app }}</span>
         </button>
 
-        <button class="navbar-toggler ms-1" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
-          aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+        <button class="navbar-toggler ms-1" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
           <span class="navbar-toggler-icon"></span>
         </button>
       </div>
@@ -94,31 +82,26 @@
         {% if user.is_authenticated %}
         <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 mt-2 mt-lg-0">
           <li class="nav-item">
-              <a
-              class="nav-link text-white text-nowrap {% if request.resolver_match.url_name == 'dashboard' %}active fw-semibold{% endif %}"
-              href="{% url 'dashboard' %}">
+            <a class="nav-link text-white text-nowrap {% if request.resolver_match.url_name == 'dashboard' %}active fw-semibold{% endif %}" href="{% url 'dashboard' %}">
               <i class="bi bi-speedometer2 me-1"></i>{{ t.nav_dashboard }}
             </a>
           </li>
           <li class="nav-item">
-              <a
-              class="nav-link text-white text-nowrap {% if request.resolver_match.url_name == 'settings' %}active fw-semibold{% endif %}"
-              href="{% url 'settings' %}">
+            <a class="nav-link text-white text-nowrap {% if request.resolver_match.url_name == 'settings' %}active fw-semibold{% endif %}" href="{% url 'settings' %}">
               <i class="bi bi-sliders me-1"></i>{{ t.nav_preferences }}
             </a>
           </li>
           <li class="nav-item">
-              <a
-              class="nav-link text-white text-nowrap {% if request.resolver_match.url_name == 'guides' or request.resolver_match.url_name == 'guide_detail' %}active fw-semibold{% endif %}"
-              href="{% url 'guides' %}">
+            <a class="nav-link text-white text-nowrap {% if request.resolver_match.url_name == 'guides' or request.resolver_match.url_name == 'guide_detail' %}active fw-semibold{% endif %}" href="{% url 'guides' %}">
               <i class="bi bi-book me-1"></i>{{ t.nav_guides }}
             </a>
           </li>
         </ul>
-        <div
-          class="d-flex align-items-center justify-content-between justify-content-lg-end gap-3 text-white mt-2 mt-lg-0 pb-2 pb-lg-0 border-top border-light border-opacity-25 border-lg-0 pt-2 pt-lg-0">
-          <span class="small opacity-90 text-nowrap"><i class="bi bi-person-circle me-1"></i>{{
-            user.first_name|default:user.username }}</span>
+          class="d-flex align-items-center justify-content-between justify-content-lg-end gap-3 text-white mt-2 mt-lg-0 pb-2 pb-lg-0 navbar-user-panel">
+          <span class="small opacity-90 text-nowrap text-truncate d-inline-block" style="max-width: 150px;" title="{{ display_name }}">
+            <i class="bi bi-person-circle me-1"></i>
+            {{ display_name }}
+          </span>
           <form method="post" action="{% url 'logout' %}" id="logoutForm" class="m-0">
             {% csrf_token %}
             <button type="submit" class="btn btn-sm btn-outline-light">
@@ -129,24 +112,19 @@
         {% else %}
         <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 mt-2 mt-lg-0">
           <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'home' %}active fw-semibold{% endif %}"
-              href="{% url 'home' %}">{{ t.nav_home }}</a>
+            <a class="nav-link text-white {% if request.resolver_match.url_name == 'home' %}active fw-semibold{% endif %}" href="{% url 'home' %}">{{ t.nav_home }}</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'features' %}active fw-semibold{% endif %}"
-              href="{% url 'features' %}">{{ t.nav_features }}</a>
+            <a class="nav-link text-white {% if request.resolver_match.url_name == 'features' %}active fw-semibold{% endif %}" href="{% url 'features' %}">{{ t.nav_features }}</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'guides' or request.resolver_match.url_name == 'guide_detail' %}active fw-semibold{% endif %}"
-              href="{% url 'guides' %}">{{ t.nav_guides }}</a>
+            <a class="nav-link text-white {% if request.resolver_match.url_name == 'guides' or request.resolver_match.url_name == 'guide_detail' %}active fw-semibold{% endif %}" href="{% url 'guides' %}">{{ t.nav_guides }}</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'about' %}active fw-semibold{% endif %}"
-              href="{% url 'about' %}">{{ t.nav_about }}</a>
+            <a class="nav-link text-white {% if request.resolver_match.url_name == 'about' %}active fw-semibold{% endif %}" href="{% url 'about' %}">{{ t.nav_about }}</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'contact' %}active fw-semibold{% endif %}"
-              href="{% url 'contact' %}">{{ t.nav_contact }}</a>
+            <a class="nav-link text-white {% if request.resolver_match.url_name == 'contact' %}active fw-semibold{% endif %}" href="{% url 'contact' %}">{{ t.nav_contact }}</a>
           </li>
         </ul>
         <ul class="navbar-nav ms-auto mt-2 mt-lg-0 me-lg-2 gap-2 align-items-lg-center pb-2 pb-lg-0">
@@ -156,8 +134,7 @@
             </a>
           </li>
           <li class="nav-item">
-            <a class="btn btn-sm btn-light text-primary fw-semibold rounded-pill px-3 w-100"
-              href="{% url 'register' %}">
+            <a class="btn btn-sm btn-light text-primary fw-semibold rounded-pill px-3 w-100" href="{% url 'register' %}">
               <i class="bi bi-person-plus-fill me-1"></i>{{ t.nav_register }}
             </a>
           </li>
@@ -195,8 +172,10 @@
     <div class="container">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 small text-muted">
         <div>
-          <span class="fw-semibold text-dark"><i class="bi bi-droplet-fill text-primary me-1"></i>{{ t.footer_tagline
-            }}</span>
+          <span class="fw-semibold text-dark">
+            <i class="bi bi-droplet-fill text-primary me-1"></i>
+            {{ t.footer_tagline }}
+          </span>
           <div class="mt-1 d-none d-sm-block">{{ t.footer_pwa }}</div>
         </div>
         <nav aria-label="Footer navigation" class="d-flex flex-wrap gap-3">
@@ -230,8 +209,8 @@
   </script>
 
   <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
-  <script src="{% static 'js/db.js' %}?v=3"></script>
-  <script src="{% static 'js/sync.js' %}?v=3"></script>
+  <script src="{% static 'js/db.js' %}?v=4"></script>
+  <script src="{% static 'js/sync.js' %}?v=4"></script>
   <script>
     // Save selected language locally for offline reload support
     document.querySelectorAll('.lang-switch-form').forEach((form) => {

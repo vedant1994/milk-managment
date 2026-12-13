@@ -305,7 +305,7 @@ class ExportAndPwaTests(TestCase):
         sw_resp = self.client.get(reverse('service_worker'))
         self.assertEqual(sw_resp.status_code, 200)
         self.assertEqual(sw_resp['Service-Worker-Allowed'], '/')
-        self.assertIn('milk-hisab-static-v3', sw_resp.content.decode('utf-8'))
+        self.assertIn('milk-hisab-static-v4', sw_resp.content.decode('utf-8'))
 
         offline_resp = self.client.get(reverse('offline'))
         self.assertEqual(offline_resp.status_code, 200)

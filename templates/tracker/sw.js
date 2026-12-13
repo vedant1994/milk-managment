@@ -1,6 +1,6 @@
 {% load static %}
-const STATIC_CACHE = 'milk-hisab-static-v3';
-const PAGE_CACHE = 'milk-hisab-pages-v3';
+const STATIC_CACHE = 'milk-hisab-static-v4';
+const PAGE_CACHE = 'milk-hisab-pages-v4';
 
 const PRECACHE_URLS = [
   '/',
@@ -11,10 +11,10 @@ const PRECACHE_URLS = [
   '{% static "vendor/bootstrap-icons/bootstrap-icons.min.css" %}',
   '{% static "vendor/bootstrap-icons/fonts/bootstrap-icons.woff2" %}',
   '{% static "vendor/bootstrap-icons/fonts/bootstrap-icons.woff" %}',
-  '{% static "css/app.css" %}?v=3',
-  '{% static "js/db.js" %}?v=3',
-  '{% static "js/sync.js" %}?v=3',
-  '{% static "js/app.js" %}?v=3',
+  '{% static "css/app.css" %}?v=4',
+  '{% static "js/db.js" %}?v=4',
+  '{% static "js/sync.js" %}?v=4',
+  '{% static "js/app.js" %}?v=4',
   '{% static "icons/milk-hisab.svg" %}'
 ];
 
