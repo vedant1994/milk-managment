@@ -97,50 +97,50 @@
             </a>
           </li>
         </ul>
-          class="d-flex align-items-center justify-content-between justify-content-lg-end gap-3 text-white mt-2 mt-lg-0 pb-2 pb-lg-0 navbar-user-panel">
-          <span class="small opacity-90 text-nowrap text-truncate d-inline-block" style="max-width: 150px;" title="{{ display_name }}">
-            <i class="bi bi-person-circle me-1"></i>
-            {{ display_name }}
-          </span>
-          <form method="post" action="{% url 'logout' %}" id="logoutForm" class="m-0">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-light">
-              <i class="bi bi-box-arrow-right me-1"></i>{{ t.nav_logout }}
-            </button>
-          </form>
-        </div>
-        {% else %}
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 mt-2 mt-lg-0">
-          <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'home' %}active fw-semibold{% endif %}" href="{% url 'home' %}">{{ t.nav_home }}</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'features' %}active fw-semibold{% endif %}" href="{% url 'features' %}">{{ t.nav_features }}</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'guides' or request.resolver_match.url_name == 'guide_detail' %}active fw-semibold{% endif %}" href="{% url 'guides' %}">{{ t.nav_guides }}</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'about' %}active fw-semibold{% endif %}" href="{% url 'about' %}">{{ t.nav_about }}</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'contact' %}active fw-semibold{% endif %}" href="{% url 'contact' %}">{{ t.nav_contact }}</a>
-          </li>
-        </ul>
-        <ul class="navbar-nav ms-auto mt-2 mt-lg-0 me-lg-2 gap-2 align-items-lg-center pb-2 pb-lg-0">
-          <li class="nav-item">
-            <a class="btn btn-sm btn-outline-light fw-semibold rounded-pill px-3 w-100" href="{% url 'login' %}">
-              <i class="bi bi-box-arrow-in-right me-1"></i>{{ t.nav_login }}
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="btn btn-sm btn-light text-primary fw-semibold rounded-pill px-3 w-100" href="{% url 'register' %}">
-              <i class="bi bi-person-plus-fill me-1"></i>{{ t.nav_register }}
-            </a>
-          </li>
-        </ul>
-        {% endif %}
+
+        <span class="small opacity-90 text-nowrap text-truncate d-inline-block" style="max-width: 150px;" title="{{ display_name }}">
+          <i class="bi bi-person-circle me-1"></i>
+          {{ display_name }}
+        </span>
+        <form method="post" action="{% url 'logout' %}" id="logoutForm" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-light">
+            <i class="bi bi-box-arrow-right me-1"></i>{{ t.nav_logout }}
+          </button>
+        </form>
       </div>
+      {% else %}
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 mt-2 mt-lg-0">
+        <li class="nav-item">
+          <a class="nav-link text-white {% if request.resolver_match.url_name == 'home' %}active fw-semibold{% endif %}" href="{% url 'home' %}">{{ t.nav_home }}</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link text-white {% if request.resolver_match.url_name == 'features' %}active fw-semibold{% endif %}" href="{% url 'features' %}">{{ t.nav_features }}</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link text-white {% if request.resolver_match.url_name == 'guides' or request.resolver_match.url_name == 'guide_detail' %}active fw-semibold{% endif %}" href="{% url 'guides' %}">{{ t.nav_guides }}</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link text-white {% if request.resolver_match.url_name == 'about' %}active fw-semibold{% endif %}" href="{% url 'about' %}">{{ t.nav_about }}</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link text-white {% if request.resolver_match.url_name == 'contact' %}active fw-semibold{% endif %}" href="{% url 'contact' %}">{{ t.nav_contact }}</a>
+        </li>
+      </ul>
+      <ul class="navbar-nav ms-auto mt-2 mt-lg-0 me-lg-2 gap-2 align-items-lg-center pb-2 pb-lg-0">
+        <li class="nav-item">
+          <a class="btn btn-sm btn-outline-light fw-semibold rounded-pill px-3 w-100" href="{% url 'login' %}">
+            <i class="bi bi-box-arrow-in-right me-1"></i>{{ t.nav_login }}
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="btn btn-sm btn-light text-primary fw-semibold rounded-pill px-3 w-100" href="{% url 'register' %}">
+            <i class="bi bi-person-plus-fill me-1"></i>{{ t.nav_register }}
+          </a>
+        </li>
+      </ul>
+      {% endif %}
+    </div>
     </div>
   </nav>
 
