@@ -1,6 +1,7 @@
 (function (global) {
   let syncInFlight = null;
   let syncPendingRerun = false;
+  let lastSyncedMs = 0;
 
   const tr = (key) => (typeof global.t === 'function' ? global.t(key) : key);
 
@@ -98,16 +99,16 @@
     }
   }
 
-  async function queueUpsert(entry) {
+  function _buildUpsertRecordAndOp(entry) {
     const clientUuid = entry.client_uuid || generateUuid();
+    const nowIso = new Date().toISOString();
     const record = {
       ...entry,
       client_uuid: clientUuid,
       pending_sync: true,
-      updated_at: new Date().toISOString(),
+      updated_at: nowIso,
     };
-    await global.MilkDB.putEntry(record);
-    await global.MilkDB.enqueueOp({
+    const op = {
       op_id: generateUuid(),
       action: 'upsert',
       client_uuid: clientUuid,
@@ -122,8 +123,35 @@
         is_paid: Boolean(record.is_paid),
         notes: record.notes || '',
       },
-      queued_at: new Date().toISOString(),
-    });
+      queued_at: nowIso,
+    };
+    return { record, op };
+  }
+
+  async function queueUpsert(entry) {
+    const { record, op } = _buildUpsertRecordAndOp(entry);
+    await global.MilkDB.putEntry(record);
+    await global.MilkDB.enqueueOp(op);
+
+    global.dispatchEvent(new CustomEvent('milkhisab:data-changed'));
+    await updateStatusUI();
+
+    if (navigator.onLine) {
+      return syncNow(false);
+    }
+    await registerBackgroundSync();
+    return { synced: false, offline: true };
+  }
+
+  async function queueBulkUpsert(entries) {
+    if (!Array.isArray(entries) || !entries.length) {
+      return { synced: true };
+    }
+    for (const entry of entries) {
+      const { record, op } = _buildUpsertRecordAndOp(entry);
+      await global.MilkDB.putEntry(record);
+      await global.MilkDB.enqueueOp(op);
+    }
 
     global.dispatchEvent(new CustomEvent('milkhisab:data-changed'));
     await updateStatusUI();
@@ -215,6 +243,7 @@
           await global.MilkDB.setMeta('last_synced_at', data.server_time);
         }
 
+        lastSyncedMs = Date.now();
         global.dispatchEvent(new CustomEvent('milkhisab:data-changed', { detail: data }));
         return { synced: true, data };
       } catch (err) {
@@ -252,9 +281,12 @@
       showToast(tr('toast_offline_mode'), 'warning');
     });
 
-    document.addEventListener('visibilitychange', () => {
+    document.addEventListener('visibilitychange', async () => {
       if (document.visibilityState === 'visible' && navigator.onLine) {
-        syncNow(false);
+        const ops = await global.MilkDB.getPendingOps();
+        if (ops.length > 0 || Date.now() - lastSyncedMs > 15000) {
+          syncNow(false);
+        }
       }
     });
 
@@ -282,6 +314,7 @@
     initAutoSync,
     syncNow,
     queueUpsert,
+    queueBulkUpsert,
     queueDelete,
     updateStatusUI,
     showToast,

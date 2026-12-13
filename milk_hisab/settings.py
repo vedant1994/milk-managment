@@ -254,23 +254,17 @@ LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
 
 # Email (prints reset emails to console by default; override via env for SMTP)
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'Milk Hisab <noreply@milkhisab.local>')
-_email_backend = os.environ.get(
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'Milk Hisab <dudhehisab@gmail.com>')
+EMAIL_BACKEND = os.environ.get(
     'DJANGO_EMAIL_BACKEND',
     'django.core.mail.backends.console.EmailBackend',
 )
-_mailer_cfg = {'BACKEND': _email_backend}
-if 'smtp' in _email_backend.lower():
-    _mailer_cfg.update({
-        'HOST': os.environ.get('DJANGO_EMAIL_HOST', 'localhost'),
-        'PORT': int(os.environ.get('DJANGO_EMAIL_PORT', 587)),
-        'USE_TLS': os.environ.get('DJANGO_EMAIL_USE_TLS', 'True').lower() in ('1', 'true', 'yes'),
-        'USER': os.environ.get('DJANGO_EMAIL_HOST_USER', ''),
-        'PASSWORD': os.environ.get('DJANGO_EMAIL_HOST_PASSWORD', ''),
-    })
-MAILERS = {
-    'default': _mailer_cfg,
-}
+if 'smtp' in EMAIL_BACKEND.lower():
+    EMAIL_HOST = os.environ.get('DJANGO_EMAIL_HOST', 'localhost')
+    EMAIL_PORT = int(os.environ.get('DJANGO_EMAIL_PORT', 587))
+    EMAIL_USE_TLS = os.environ.get('DJANGO_EMAIL_USE_TLS', 'True').lower() in ('1', 'true', 'yes')
+    EMAIL_HOST_USER = os.environ.get('DJANGO_EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('DJANGO_EMAIL_HOST_PASSWORD', '')
 
 # Cache (used for login brute-force lockout and API rate limiting)
 CACHES = {

@@ -14,19 +14,26 @@ def parse_period_params(month_str: str | None, date_from_str: str | None = None,
     today = timezone.localdate()
 
     if date_from_str or date_to_str:
-        start_date = date.fromisoformat(date_from_str) if date_from_str else None
-        end_inclusive = date.fromisoformat(date_to_str) if date_to_str else None
-        end_exclusive = (end_inclusive + timedelta(days=1)) if end_inclusive else None
-        if start_date and end_inclusive:
-            label = f"{start_date.strftime('%d %b %Y')} - {end_inclusive.strftime('%d %b %Y')}"
-            slug = f'{start_date.isoformat()}_to_{end_inclusive.isoformat()}'
-        elif start_date:
-            label = f"From {start_date.strftime('%d %b %Y')}"
-            slug = f'from_{start_date.isoformat()}'
-        else:
-            label = f"Until {end_inclusive.strftime('%d %b %Y')}"
-            slug = f'until_{end_inclusive.isoformat()}'
-        return start_date, end_exclusive, label, slug, ''
+        try:
+            start_date = date.fromisoformat(date_from_str) if date_from_str else None
+        except ValueError:
+            start_date = None
+        try:
+            end_inclusive = date.fromisoformat(date_to_str) if date_to_str else None
+        except ValueError:
+            end_inclusive = None
+        if start_date or end_inclusive:
+            end_exclusive = (end_inclusive + timedelta(days=1)) if end_inclusive else None
+            if start_date and end_inclusive:
+                label = f"{start_date.strftime('%d %b %Y')} - {end_inclusive.strftime('%d %b %Y')}"
+                slug = f'{start_date.isoformat()}_to_{end_inclusive.isoformat()}'
+            elif start_date:
+                label = f"From {start_date.strftime('%d %b %Y')}"
+                slug = f'from_{start_date.isoformat()}'
+            else:
+                label = f"Until {end_inclusive.strftime('%d %b %Y')}"
+                slug = f'until_{end_inclusive.isoformat()}'
+            return start_date, end_exclusive, label, slug, ''
 
     if month_str == 'all':
         return None, None, 'All Time', 'all_time', 'all'
@@ -75,19 +82,24 @@ def compute_queryset_summary(qs, label: str, slug: str, normalized_month: str) -
     total_amount = Decimal(agg['agg_total_amount']).quantize(Decimal('0.01'))
     paid_amount = Decimal(agg['agg_paid_amount']).quantize(Decimal('0.01'))
     unpaid_amount = (total_amount - paid_amount).quantize(Decimal('0.01'))
+    days_count = agg['agg_days_count'] or 0
     avg_rate = (total_amount / total_liters).quantize(Decimal('0.01')) if total_liters > 0 else Decimal('0.00')
+    daily_avg_spend = (total_amount / days_count).quantize(Decimal('0.01')) if days_count > 0 else Decimal('0.00')
+    daily_avg_liters = (total_liters / days_count).quantize(Decimal('0.01')) if days_count > 0 else Decimal('0.00')
 
     return {
         'period_label': label,
         'period_slug': slug,
         'month': normalized_month,
         'entry_count': agg['agg_entry_count'] or 0,
-        'days_count': agg['agg_days_count'] or 0,
+        'days_count': days_count,
         'total_liters': total_liters,
         'total_amount': total_amount,
         'paid_amount': paid_amount,
         'unpaid_amount': unpaid_amount,
         'avg_rate': avg_rate,
+        'daily_avg_spend': daily_avg_spend,
+        'daily_avg_liters': daily_avg_liters,
     }
 
 

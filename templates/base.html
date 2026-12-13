@@ -18,7 +18,7 @@
 
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=3">
   {% if show_adsense %}
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6532475472595741"
     crossorigin="anonymous"></script>
@@ -94,19 +94,22 @@
         {% if user.is_authenticated %}
         <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 mt-2 mt-lg-0">
           <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'dashboard' %}active fw-semibold{% endif %}"
+              <a
+              class="nav-link text-white text-nowrap {% if request.resolver_match.url_name == 'dashboard' %}active fw-semibold{% endif %}"
               href="{% url 'dashboard' %}">
               <i class="bi bi-speedometer2 me-1"></i>{{ t.nav_dashboard }}
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'settings' %}active fw-semibold{% endif %}"
+              <a
+              class="nav-link text-white text-nowrap {% if request.resolver_match.url_name == 'settings' %}active fw-semibold{% endif %}"
               href="{% url 'settings' %}">
               <i class="bi bi-sliders me-1"></i>{{ t.nav_preferences }}
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link text-white {% if request.resolver_match.url_name == 'guides' or request.resolver_match.url_name == 'guide_detail' %}active fw-semibold{% endif %}"
+              <a
+              class="nav-link text-white text-nowrap {% if request.resolver_match.url_name == 'guides' or request.resolver_match.url_name == 'guide_detail' %}active fw-semibold{% endif %}"
               href="{% url 'guides' %}">
               <i class="bi bi-book me-1"></i>{{ t.nav_guides }}
             </a>
@@ -114,7 +117,7 @@
         </ul>
         <div
           class="d-flex align-items-center justify-content-between justify-content-lg-end gap-3 text-white mt-2 mt-lg-0 pb-2 pb-lg-0 border-top border-light border-opacity-25 border-lg-0 pt-2 pt-lg-0">
-          <span class="small opacity-90"><i class="bi bi-person-circle me-1"></i>{{
+          <span class="small opacity-90 text-nowrap"><i class="bi bi-person-circle me-1"></i>{{
             user.first_name|default:user.username }}</span>
           <form method="post" action="{% url 'logout' %}" id="logoutForm" class="m-0">
             {% csrf_token %}
@@ -227,8 +230,8 @@
   </script>
 
   <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
-  <script src="{% static 'js/db.js' %}?v=2"></script>
-  <script src="{% static 'js/sync.js' %}?v=2"></script>
+  <script src="{% static 'js/db.js' %}?v=3"></script>
+  <script src="{% static 'js/sync.js' %}?v=3"></script>
   <script>
     // Save selected language locally for offline reload support
     document.querySelectorAll('.lang-switch-form').forEach((form) => {

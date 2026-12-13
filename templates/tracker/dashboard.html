@@ -72,8 +72,8 @@
             <span class="text-muted small fw-semibold text-uppercase">{{ t.kpi_daily_avg }}</span>
             <span class="kpi-icon bg-info-subtle text-info rounded-3"><i class="bi bi-graph-up"></i></span>
           </div>
-          <div class="kpi-value fw-bold mb-1" id="kpiDailyAvg">{{ user_settings.currency_symbol }}0.00</div>
-          <div class="small text-muted" id="kpiDailyLitersAvg">0.00 L {{ t.per_day }}</div>
+          <div class="kpi-value fw-bold mb-1" id="kpiDailyAvg">{{ user_settings.currency_symbol }}{{ summary.daily_avg_spend|floatformat:2 }}</div>
+          <div class="small text-muted" id="kpiDailyLitersAvg">{{ summary.daily_avg_liters|floatformat:2 }} L {{ t.per_day }}</div>
         </div>
       </div>
     </div>
@@ -235,7 +235,7 @@
 
             <div class="col-6">
               <label for="entryQty" class="form-label small fw-semibold">{{ t.lbl_quantity }}</label>
-              <input type="number" id="entryQty" class="form-control" step="0.05" min="0.05" required>
+              <input type="number" id="entryQty" class="form-control" step="0.01" min="0.01" required>
               <div class="d-flex gap-1 mt-2 flex-wrap">
                 <button type="button" class="btn btn-xs btn-outline-secondary qty-chip" data-qty="0.5">0.5L</button>
                 <button type="button" class="btn btn-xs btn-outline-secondary qty-chip" data-qty="1">1L</button>
@@ -246,7 +246,7 @@
 
             <div class="col-6">
               <label for="entryRate" class="form-label small fw-semibold">{{ t.lbl_rate }} ({{ user_settings.currency_symbol }}/L)</label>
-              <input type="number" id="entryRate" class="form-control" step="0.5" min="0" required>
+              <input type="number" id="entryRate" class="form-control" step="0.01" min="0" required>
             </div>
 
             <div class="col-7">
@@ -315,5 +315,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/app.js' %}?v=2"></script>
+<script src="{% static 'js/app.js' %}?v=3"></script>
 {% endblock %}

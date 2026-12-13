@@ -305,7 +305,7 @@ class ExportAndPwaTests(TestCase):
         sw_resp = self.client.get(reverse('service_worker'))
         self.assertEqual(sw_resp.status_code, 200)
         self.assertEqual(sw_resp['Service-Worker-Allowed'], '/')
-        self.assertIn('milk-hisab-static-v2', sw_resp.content.decode('utf-8'))
+        self.assertIn('milk-hisab-static-v3', sw_resp.content.decode('utf-8'))
 
         offline_resp = self.client.get(reverse('offline'))
         self.assertEqual(offline_resp.status_code, 200)
@@ -670,3 +670,55 @@ class PublicPagesAndGuidesTests(TestCase):
         self.assertEqual(ads_txt.status_code, 200)
         self.assertIn('text/plain', ads_txt['Content-Type'])
         self.assertContains(ads_txt, 'google.com, pub-6532475472595741, DIRECT, f08c47fec0942fa0')
+
+    def test_no_multiline_template_tags_and_pdf_xml_escape_and_email_setting(self):
+        from pathlib import Path
+        from django.conf import settings
+        from django.contrib.auth.models import User
+        from .models import UserMilkSettings
+
+        # Ensure no Prettier/formatter line-wrapped Django template tags break rendering
+        pattern = re.compile(r'\{\{[^}]*\n[^}]*\}\}|\{%[^%]*\n[^%]*%\}')
+        for tpl in sorted(Path(settings.BASE_DIR, 'templates').rglob('*')):
+            if tpl.is_file():
+                content = tpl.read_text(encoding='utf-8')
+                self.assertIsNone(
+                    pattern.search(content),
+                    f'Multi-line Django template tag found in {tpl}',
+                )
+
+        # Standard Django EMAIL_BACKEND must be configured (not invalid MAILERS)
+        self.assertTrue(bool(settings.EMAIL_BACKEND))
+
+        # Rendered dashboard & landing contain zero raw Django braces '{{' or '}}' outside JSON script
+        def assert_no_raw_django_tags(html_bytes):
+            cleaned = re.sub(
+                r'<script id="milkI18nData" type="application/json">.*?</script>',
+                '',
+                html_bytes.decode('utf-8'),
+                flags=re.S,
+            )
+            self.assertNotIn('{{', cleaned)
+            self.assertNotIn('}}', cleaned)
+
+        home_resp = self.client.get(reverse('home'))
+        assert_no_raw_django_tags(home_resp.content)
+
+        user = User.objects.create_user(
+            username='vedant_test',
+            first_name='Ram & Sons <Dairy>',
+            email='ram@example.com',
+            password='Password123!',
+        )
+        UserMilkSettings.objects.filter(user=user).update(vendor_name='Patel & Co <Milk>')
+        self.client.force_login(user)
+
+        dash_resp = self.client.get(reverse('dashboard'))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertContains(dash_resp, 'Ram &amp; Sons &lt;Dairy&gt;')
+        assert_no_raw_django_tags(dash_resp.content)
+
+        # PDF export handles '&', '<', '>' safely and invalid date_from doesn't crash
+        pdf_resp = self.client.get(reverse('export_pdf'), {'date_from': 'bad-date'})
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertEqual(pdf_resp['Content-Type'], 'application/pdf')

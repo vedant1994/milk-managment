@@ -335,10 +335,18 @@
     }
   }
 
+  function getTodayIso() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
   function openAddModal() {
     els.entryModalLabel.textContent = tr('add_milk_entry');
     els.entryClientUuid.value = '';
-    els.entryDate.value = state.today;
+    els.entryDate.value = getTodayIso();
     els.entrySession.value = new Date().getHours() >= 15 ? 'evening' : 'morning';
     els.entryMilkType.value = state.defaultType;
     els.entryQty.value = state.defaultQty;
@@ -433,19 +441,24 @@
   }
 
   async function handleQuickLog() {
+    const todayIso = getTodayIso();
     const qty = state.defaultQty;
     const rate = state.defaultRate;
     const total = Number((qty * rate).toFixed(2));
     const sess = new Date().getHours() >= 15 ? 'evening' : 'morning';
+    const existing = state.entries.find(
+      (e) => e.date === todayIso && e.session === sess && e.milk_type === state.defaultType
+    );
     await global.MilkSync.queueUpsert({
-      date: state.today,
+      client_uuid: existing ? existing.client_uuid : undefined,
+      date: todayIso,
       session: sess,
       session_label: getSessionLabel(sess),
       milk_type: state.defaultType,
       quantity_liters: qty,
       rate_per_liter: rate,
       total_amount: total,
-      is_paid: false,
+      is_paid: existing ? Boolean(existing.is_paid) : false,
       notes: tr('quick_log'),
     });
     global.MilkSync.showToast(`${tr('toast_quick_logged')}: ${qty}L (${fmtMoney(total)})`, 'success');
@@ -548,9 +561,7 @@
           return;
         }
         if (!confirm(tr('confirm_mark_paid'))) return;
-        for (const entry of unpaid) {
-          await global.MilkSync.queueUpsert({ ...entry, is_paid: true });
-        }
+        await global.MilkSync.queueBulkUpsert(unpaid.map((entry) => ({ ...entry, is_paid: true })));
         global.MilkSync.showToast(`${unpaid.length} ${tr('toast_marked_paid')}`, 'success');
       });
     }
@@ -567,7 +578,7 @@
     if (els.allTimeBtn) {
       els.allTimeBtn.addEventListener('click', () => {
         if (state.selectedMonth === 'all') {
-          state.selectedMonth = state.today.slice(0, 7);
+          state.selectedMonth = getTodayIso().slice(0, 7);
           els.monthFilter.value = state.selectedMonth;
           els.allTimeBtn.classList.remove('btn-dark');
           els.allTimeBtn.classList.add('btn-outline-secondary');

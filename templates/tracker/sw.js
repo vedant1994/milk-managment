@@ -1,10 +1,9 @@
 {% load static %}
-const STATIC_CACHE = 'milk-hisab-static-v2';
-const PAGE_CACHE = 'milk-hisab-pages-v2';
+const STATIC_CACHE = 'milk-hisab-static-v3';
+const PAGE_CACHE = 'milk-hisab-pages-v3';
 
 const PRECACHE_URLS = [
   '/',
-  '/dashboard/',
   '/offline/',
   '/manifest.webmanifest',
   '{% static "vendor/bootstrap/bootstrap.min.css" %}',
@@ -12,10 +11,10 @@ const PRECACHE_URLS = [
   '{% static "vendor/bootstrap-icons/bootstrap-icons.min.css" %}',
   '{% static "vendor/bootstrap-icons/fonts/bootstrap-icons.woff2" %}',
   '{% static "vendor/bootstrap-icons/fonts/bootstrap-icons.woff" %}',
-  '{% static "css/app.css" %}?v=2',
-  '{% static "js/db.js" %}?v=2',
-  '{% static "js/sync.js" %}?v=2',
-  '{% static "js/app.js" %}?v=2',
+  '{% static "css/app.css" %}?v=3',
+  '{% static "js/db.js" %}?v=3',
+  '{% static "js/sync.js" %}?v=3',
+  '{% static "js/app.js" %}?v=3',
   '{% static "icons/milk-hisab.svg" %}'
 ];
 

@@ -1,4 +1,5 @@
 from io import BytesIO
+from xml.sax.saxutils import escape as xml_escape
 
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
@@ -21,6 +22,14 @@ from .services import get_filtered_entries, get_user_settings
 def _pdf_currency(symbol: str) -> str:
     """Replace symbols unsupported by ReportLab's built-in Helvetica font."""
     return 'Rs.' if symbol == '₹' else symbol
+
+
+def _safe_excel_text(value: str) -> str:
+    """Neutralize leading formula characters in user-supplied Excel text cells."""
+    text = str(value or '')
+    if text and text[0] in ('=', '+', '-', '@', '\t', '\r'):
+        return "'" + text
+    return text
 
 
 @require_GET
@@ -61,7 +70,7 @@ def export_excel(request):
     display_name = request.user.first_name or request.user.username
     vendor_info = f" | Vendor: {user_settings.vendor_name}" if user_settings.vendor_name else ''
     ws.merge_cells('A2:H2')
-    ws['A2'] = f"Account: {display_name}{vendor_info} | Generated: {timezone.localtime().strftime('%d %b %Y, %I:%M %p')}"
+    ws['A2'] = _safe_excel_text(f"Account: {display_name}{vendor_info} | Generated: {timezone.localtime().strftime('%d %b %Y, %I:%M %p')}")
     ws['A2'].font = Font(name='Calibri', size=10, italic=True, color='475569')
     ws.row_dimensions[2].height = 20
 
@@ -104,7 +113,7 @@ def export_excel(request):
             float(entry.rate_per_liter),
             float(entry.total_amount),
             'Paid' if entry.is_paid else 'Unpaid',
-            entry.notes,
+            _safe_excel_text(entry.notes),
         ]
         for col_idx, val in enumerate(row_values, start=1):
             cell = ws.cell(row=row_num, column=col_idx, value=val)
@@ -194,10 +203,11 @@ def export_pdf(request):
         spaceAfter=10,
     )
 
-    display_name = request.user.first_name or request.user.username
-    vendor_text = f' &bull; Vendor: {user_settings.vendor_name}' if user_settings.vendor_name else ''
+    display_name = xml_escape(request.user.first_name or request.user.username)
+    vendor_text = f' &bull; Vendor: {xml_escape(user_settings.vendor_name)}' if user_settings.vendor_name else ''
+    period_label = xml_escape(summary['period_label'])
     elements = [
-        Paragraph(f"Milk Hisab Statement &mdash; {summary['period_label']}", title_style),
+        Paragraph(f"Milk Hisab Statement &mdash; {period_label}", title_style),
         Paragraph(
             f"User: {display_name}{vendor_text} &bull; Generated: {timezone.localtime().strftime('%d %b %Y, %I:%M %p')}",
             sub_style,
