@@ -65,6 +65,15 @@ def terms_view(request):
     return render(request, 'tracker/terms.html')
 
 
+@require_GET
+def ads_txt_view(request):
+    """Serve Google AdSense publisher authorization at /ads.txt."""
+    return HttpResponse(
+        'google.com, pub-6532475472595741, DIRECT, f08c47fec0942fa0\n',
+        content_type='text/plain; charset=utf-8',
+    )
+
+
 @login_required
 def dashboard(request):
     """Main daily milk usage & spending dashboard (also cached as PWA app shell)."""

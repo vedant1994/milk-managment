@@ -628,3 +628,45 @@ class PublicPagesAndGuidesTests(TestCase):
         self.assertNotContains(resp, 'Get in Touch')
         self.assertNotContains(resp, 'Send Message')
         self.assertNotContains(resp, 'name="message"')
+
+    def test_adsense_on_public_content_pages_only_and_ads_txt(self):
+        from django.contrib.auth.models import User
+        from .guides_data import ARTICLES
+
+        adsense_src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6532475472595741'
+        content_urls = [
+            reverse('home'),
+            reverse('features'),
+            reverse('guides'),
+            reverse('guide_detail', kwargs={'slug': ARTICLES[0]['slug']}),
+            reverse('about'),
+        ]
+        for url in content_urls:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, adsense_src)
+
+        no_ad_public_urls = [
+            reverse('contact'),
+            reverse('privacy_policy'),
+            reverse('terms'),
+            reverse('login'),
+            reverse('register'),
+            reverse('offline'),
+        ]
+        for url in no_ad_public_urls:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            self.assertNotContains(resp, adsense_src)
+
+        user = User.objects.create_user(username='adcheck', password='Password123!')
+        self.client.force_login(user)
+        for url in [reverse('dashboard'), reverse('settings')]:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            self.assertNotContains(resp, adsense_src)
+
+        ads_txt = self.client.get(reverse('ads_txt'))
+        self.assertEqual(ads_txt.status_code, 200)
+        self.assertIn('text/plain', ads_txt['Content-Type'])
+        self.assertContains(ads_txt, 'google.com, pub-6532475472595741, DIRECT, f08c47fec0942fa0')

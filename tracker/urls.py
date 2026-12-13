@@ -21,6 +21,7 @@ urlpatterns = [
     # PWA root assets
     path('sw.js', views.service_worker_view, name='service_worker'),
     path('manifest.webmanifest', views.manifest_view, name='manifest'),
+    path('ads.txt', views.ads_txt_view, name='ads_txt'),
 
     # Exports
     path('export/excel/', export_views.export_excel, name='export_excel'),
