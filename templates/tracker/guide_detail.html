@@ -26,18 +26,20 @@
         <p class="lead fs-6 text-muted pb-3 mb-4 border-bottom">{{ article.summary }}</p>
 
         {% for section in article.sections %}
-          <section class="mb-4">
-            <h2 class="h5 fw-bold mb-2">{{ section.heading }}</h2>
-            {% for para in section.paragraphs %}
-              <p class="text-body-secondary mb-3">{{ para }}</p>
-            {% endfor %}
-          </section>
+        <section class="mb-4">
+          <h2 class="h5 fw-bold mb-2">{{ section.heading }}</h2>
+          {% for para in section.paragraphs %}
+          <p class="text-body-secondary mb-3">{{ para }}</p>
+          {% endfor %}
+        </section>
         {% endfor %}
 
-        <div class="p-4 rounded-4 bg-light border mt-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+        <div
+          class="p-4 rounded-4 bg-light border mt-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
           <div>
             <div class="fw-bold">Try this workflow in Milk Hisab</div>
-            <div class="small text-muted">Free daily milk &amp; spending ledger with offline sync and WhatsApp sharing.</div>
+            <div class="small text-muted">Free daily milk &amp; spending ledger with offline sync and WhatsApp sharing.
+            </div>
           </div>
           <a href="{% url 'register' %}" class="btn btn-primary fw-semibold flex-shrink-0">{{ t.land_cta_start }}</a>
         </div>
@@ -51,10 +53,10 @@
         <h2 class="h6 fw-bold mb-3">More Guides</h2>
         <div class="list-group list-group-flush">
           {% for rel in related_articles %}
-            <a href="{% url 'guide_detail' rel.slug %}" class="list-group-item list-group-item-action px-0 py-3">
-              <div class="small text-primary fw-semibold mb-1">{{ rel.badge }}</div>
-              <div class="fw-semibold small text-dark">{{ rel.title }}</div>
-            </a>
+          <a href="{% url 'guide_detail' rel.slug %}" class="list-group-item list-group-item-action px-0 py-3">
+            <div class="small text-primary fw-semibold mb-1">{{ rel.badge }}</div>
+            <div class="fw-semibold small text-dark">{{ rel.title }}</div>
+          </a>
           {% endfor %}
         </div>
         <a href="{% url 'guides' %}" class="btn btn-sm btn-outline-secondary w-100 mt-3">All Guides</a>

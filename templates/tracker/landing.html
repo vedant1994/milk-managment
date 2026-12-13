@@ -7,7 +7,8 @@
 <section class="landing-hero rounded-4 p-3 p-sm-4 p-lg-5 mb-4 mb-md-5 shadow-sm">
   <div class="row align-items-center g-4">
     <div class="col-lg-7">
-      <span class="badge rounded-pill text-bg-primary bg-opacity-10 text-primary border border-primary-subtle px-3 py-2 mb-3 d-inline-flex align-items-center gap-2">
+      <span
+        class="badge rounded-pill text-bg-primary bg-opacity-10 text-primary border border-primary-subtle px-3 py-2 mb-3 d-inline-flex align-items-center gap-2">
         <i class="bi bi-droplet-fill"></i>
         <span>{{ t.land_badge }}</span>
       </span>
@@ -87,7 +88,8 @@
               </div>
               <div class="text-end">
                 <div class="fw-bold">₹70.00</div>
-                <span class="badge rounded-pill text-bg-danger-subtle text-danger border border-danger-subtle">{{ t.status_unpaid }}</span>
+                <span class="badge rounded-pill text-bg-danger-subtle text-danger border border-danger-subtle">{{
+                  t.status_unpaid }}</span>
               </div>
             </div>
           </div>
@@ -234,7 +236,8 @@
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <div>
       <h2 class="h4 fw-bold mb-1">Milk Management &amp; Budgeting Guides</h2>
-      <p class="text-muted small mb-0">Practical articles on daily consumption tracking and household dairy budgeting.</p>
+      <p class="text-muted small mb-0">Practical articles on daily consumption tracking and household dairy budgeting.
+      </p>
     </div>
     <a href="{% url 'guides' %}" class="btn btn-sm btn-outline-primary fw-semibold">
       View All Guides <i class="bi bi-arrow-right ms-1"></i>
@@ -242,21 +245,21 @@
   </div>
   <div class="row g-3">
     {% for article in featured_articles %}
-      <div class="col-md-4">
-        <div class="card border-0 shadow-sm rounded-4 h-100 landing-feature-card">
-          <div class="card-body p-4 d-flex flex-column">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="badge text-bg-primary bg-opacity-10 text-primary">{{ article.badge }}</span>
-              <span class="small text-muted">{{ article.read_time }}</span>
-            </div>
-            <h3 class="h6 fw-bold mb-2">{{ article.title }}</h3>
-            <p class="text-muted small mb-3 flex-grow-1">{{ article.summary }}</p>
-            <a href="{% url 'guide_detail' article.slug %}" class="small fw-semibold text-decoration-none">
-              Read Article <i class="bi bi-arrow-right ms-1"></i>
-            </a>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm rounded-4 h-100 landing-feature-card">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge text-bg-primary bg-opacity-10 text-primary">{{ article.badge }}</span>
+            <span class="small text-muted">{{ article.read_time }}</span>
           </div>
+          <h3 class="h6 fw-bold mb-2">{{ article.title }}</h3>
+          <p class="text-muted small mb-3 flex-grow-1">{{ article.summary }}</p>
+          <a href="{% url 'guide_detail' article.slug %}" class="small fw-semibold text-decoration-none">
+            Read Article <i class="bi bi-arrow-right ms-1"></i>
+          </a>
         </div>
       </div>
+    </div>
     {% endfor %}
   </div>
 </section>
